@@ -1,1 +1,14 @@
 project_id = "ynxzvhuirfdrrlmswyha"
+
+# Üretim adresi (Auth yönlendirmeleri için).
+[auth]
+site_url = "https://kiral-oyun.kelime-duellosu.workers.dev"
+additional_redirect_urls = [
+  "https://kiral-oyun.kelime-duellosu.workers.dev",
+  "http://localhost:5173",
+]
+
+# Şimdilik e-posta doğrulaması kapalı: kayıt olan kullanıcı hemen giriş yapar.
+# (Uzak projede bu ayar Supabase panelinden de kapatılmalıdır.)
+[auth.email]
+enable_confirmations = false
