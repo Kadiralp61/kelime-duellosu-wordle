@@ -1,284 +1,391 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState, useEffect } from 'react';
-import { getStats, type PlayerStats } from '../utils/daily';
-import { supabase } from '../lib/supabase';
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { getMyProfile, updateDisplayName, type MyProfile } from "@/lib/profile.functions";
+import { describeAuthError, describeError } from "@/lib/messages";
+import { pageTitle, BRAND } from "@/config/brand";
 
-export const Route = createFileRoute('/profile')({
+export const Route = createFileRoute("/profile")({
+  head: () => ({
+    meta: [
+      { title: pageTitle("Profil") },
+      { name: "description", content: `${BRAND.name} hesabın, düello ve günlük mod istatistiklerin.` },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: ProfilePage,
 });
 
+type Msg = { type: "error" | "success"; text: string } | null;
+
 function ProfilePage() {
-  const [user, setUser] = useState<any>(null);
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [userId, setUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
+
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [formEmail, setFormEmail] = useState("");
+  const [formName, setFormName] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
-  
-  // İstatistikleri hem yerel hem kullanıcı metadata'dan yönetelim
-  const [stats, setStats] = useState<PlayerStats>(() => {
-    return typeof window !== 'undefined' 
-      ? getStats() 
-      : { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, maxStreak: 0, lastPlayedDate: '' };
-  });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
 
-  // Oturum açıldığında Supabase'deki kayıtlı istatistikleri çek
+  const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+
+  const fetchProfile = useServerFn(getMyProfile);
+  const saveName = useServerFn(updateDisplayName);
+
+  // Davet bağlantısından gelen kullanıcı giriş yaptıktan sonra odaya dönsün.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
-      if (session?.user) {
-        setUser(session.user);
-        const name = session.user.user_metadata?.username || session.user.email?.split('@')[0];
-        if (typeof window !== 'undefined' && name) {
-          localStorage.setItem('user_name', name);
-        }
-        // Eğer kullanıcının metadata'sında kayıtlı istatistik varsa onları yükle
-        if (session.user.user_metadata?.stats) {
-          setStats(session.user.user_metadata.stats);
-        }
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
-      if (session?.user) {
-        setUser(session.user);
-        const name = session.user.user_metadata?.username || session.user.email?.split('@')[0];
-        if (typeof window !== 'undefined' && name) {
-          localStorage.setItem('user_name', name);
-        }
-        if (session.user.user_metadata?.stats) {
-          setStats(session.user.user_metadata.stats);
-        }
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    const target = new URLSearchParams(window.location.search).get("redirect");
+    if (target && target.startsWith("/") && !target.startsWith("//")) {
+      setRedirectTarget(target);
+    }
   }, []);
 
-  // Kayıt Ol
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password || !username) return setMsg({ type: 'error', text: 'Tüm alanları doldur!' });
-    if (password.length < 6) return setMsg({ type: 'error', text: 'Şifre en az 6 karakter olmalı!' });
-
-    setLoading(true);
-    setMsg(null);
-
-    try {
-      const currentLocalStats = getStats();
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            username: username,
-            stats: currentLocalStats, // Kayıt olurken mevcut yerel istatistikleri de buluta ata
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      setMsg({ type: 'success', text: 'Hesap oluşturuldu! Giriş yapabilirsin.' });
-      setIsLogin(true);
-      setPassword('');
-    } catch (err: any) {
-      setMsg({ type: 'error', text: err.message || 'Kayıt sırasında bir hata oluştu.' });
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (!sessionLoading && userId && redirectTarget) {
+      window.location.replace(redirectTarget);
     }
-  };
+  }, [sessionLoading, userId, redirectTarget]);
 
-  // Giriş Yap
-  const handleSignIn = async (e: React.FormEvent) => {
+  useEffect(() => {
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setUserId(data.session?.user.id ?? null);
+      setEmail(data.session?.user.email ?? null);
+      setSessionLoading(false);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setUserId(session?.user.id ?? null);
+      setEmail(session?.user.email ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      setProfile(null);
+      return;
+    }
+    let mounted = true;
+    setProfileErr(null);
+    void fetchProfile()
+      .then((p) => {
+        if (!mounted) return;
+        setProfile(p);
+        setNameDraft(p.profile.display_name);
+      })
+      .catch((e) => {
+        if (mounted) setProfileErr(describeError(e));
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId, fetchProfile]);
+
+  async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) return setMsg({ type: 'error', text: 'E-posta ve şifrenizi girin!' });
-
-    setLoading(true);
     setMsg(null);
-
+    setBusy(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+      const { error } = await supabase.auth.signInWithPassword({
+        email: formEmail.trim(),
         password,
       });
+      if (error) throw error;
+      setPassword("");
+    } catch (err) {
+      setMsg({ type: "error", text: describeAuthError(err, "Giriş başarısız.") });
+    } finally {
+      setBusy(false);
+    }
+  }
 
+  async function handleSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    if (!formName.trim()) return setMsg({ type: "error", text: "Bir görünen ad gir." });
+    if (password.length < 6) return setMsg({ type: "error", text: "Şifre en az 6 karakter olmalı." });
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: formEmail.trim(),
+        password,
+        options: { data: { username: formName.trim() } },
+      });
       if (error) throw error;
 
-      setUser(data.user);
-      const name = data.user?.user_metadata?.username || email.split('@')[0];
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user_name', name);
-        if (data.user?.user_metadata?.stats) {
-          setStats(data.user.user_metadata.stats);
-        }
+      if (data.session) {
+        setMsg({ type: "success", text: "Hesap oluşturuldu, giriş yapıldı." });
+        setPassword("");
+        return;
       }
-    } catch (err: any) {
-      setMsg({ type: 'error', text: err.message || 'Giriş başarısız.' });
+
+      // E-posta doğrulaması kapalıysa doğrudan giriş yap.
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: formEmail.trim(),
+        password,
+      });
+      if (signInError) {
+        setMsg({ type: "success", text: "Hesap oluşturuldu. Şimdi giriş yapabilirsin." });
+        setMode("login");
+      } else {
+        setPassword("");
+      }
+    } catch (err) {
+      setMsg({ type: "error", text: describeAuthError(err, "Kayıt başarısız.") });
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  // Çıkış Yap
-  const handleSignOut = async () => {
+  async function handleSignOut() {
     await supabase.auth.signOut();
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('user_name');
-    }
-    setUser(null);
-    setEmail('');
-    setUsername('');
-    setPassword('');
-  };
+    setProfile(null);
+    setFormEmail("");
+    setFormName("");
+    setPassword("");
+    setMsg(null);
+  }
 
-  if (user) {
-    const displayName = user.user_metadata?.username || user.email?.split('@')[0] || 'Oyuncu';
-    const winRate = stats.gamesPlayed > 0 ? Math.round((stats.gamesWon / stats.gamesPlayed) * 100) : 0;
+  async function handleSaveName() {
+    const name = nameDraft.trim();
+    if (!name) return setMsg({ type: "error", text: "Görünen ad boş olamaz." });
+    setSavingName(true);
+    setMsg(null);
+    try {
+      await saveName({ data: { displayName: name } });
+      const p = await fetchProfile();
+      setProfile(p);
+      setNameDraft(p.profile.display_name);
+      setMsg({ type: "success", text: "Görünen ad güncellendi." });
+    } catch (err) {
+      setMsg({ type: "error", text: describeError(err) });
+    } finally {
+      setSavingName(false);
+    }
+  }
+
+  if (sessionLoading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center text-muted-foreground">
+        Yükleniyor…
+      </main>
+    );
+  }
+
+  if (userId) {
+    const displayName = profile?.profile.display_name ?? "Oyuncu";
+    const duel = profile?.duel;
+    const daily = profile?.daily;
 
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10 text-white relative">
-        <div className="absolute top-6 left-6">
-          <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
-            ← Ana Sayfa
-          </Link>
-        </div>
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl text-center">
+      <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
+        <div className="mx-auto max-w-md card-soft p-8 text-center">
           <div className="w-20 h-20 bg-gradient-to-tr from-amber-500 to-indigo-600 rounded-full flex items-center justify-center text-3xl font-black mx-auto mb-4 shadow-lg">
-            {displayName[0].toUpperCase()}
+            {displayName[0]?.toUpperCase() ?? "?"}
           </div>
           <h1 className="text-2xl font-bold">{displayName}</h1>
-          <p className="text-xs text-slate-400 mt-1">{user.email}</p>
-          
-          <div className="grid grid-cols-2 gap-3 my-6">
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
-              <div className="text-2xl font-extrabold text-amber-400">🔥 {stats.currentStreak}</div>
-              <div className="text-[11px] text-slate-400 uppercase mt-0.5">Günlük Seri</div>
-            </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
-              <div className="text-2xl font-extrabold text-emerald-400">%{winRate}</div>
-              <div className="text-[11px] text-slate-400 uppercase mt-0.5">Kazanma Oranı</div>
-            </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
-              <div className="text-2xl font-extrabold">{stats.gamesPlayed}</div>
-              <div className="text-[11px] text-slate-400 uppercase mt-0.5">Oynanan</div>
-            </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
-              <div className="text-2xl font-extrabold">{stats.maxStreak}</div>
-              <div className="text-[11px] text-slate-400 uppercase mt-0.5">En İyi Seri</div>
-            </div>
+          <p className="text-xs text-muted-foreground mt-1">{email}</p>
+
+          <div className="mt-5 flex gap-2">
+            <input
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              maxLength={32}
+              className="flex-1 h-11 px-3 rounded-xl bg-input outline-none focus:ring-2 focus:ring-ring text-sm"
+              placeholder="Görünen ad"
+            />
+            <button
+              onClick={handleSaveName}
+              disabled={savingName || nameDraft.trim() === displayName}
+              className="h-11 px-4 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50 text-sm"
+            >
+              {savingName ? "…" : "Kaydet"}
+            </button>
           </div>
 
-          <button
-            onClick={handleSignOut}
-            className="w-full h-11 bg-slate-800 hover:bg-rose-900/40 hover:text-rose-400 hover:border-rose-800/50 border border-slate-700 rounded-xl font-medium transition text-slate-300"
-          >
-            Çıkış Yap
-          </button>
+          {msg && (
+            <p
+              className={`mt-3 text-xs font-medium ${msg.type === "error" ? "text-destructive" : "text-emerald-400"}`}
+            >
+              {msg.text}
+            </p>
+          )}
+          {profileErr && <p className="mt-3 text-xs text-destructive">{profileErr}</p>}
+
+          <div className="grid grid-cols-2 gap-3 my-6 text-left">
+            <StatCard label="Düello galibiyeti" value={duel?.wins ?? 0} tone="text-amber-400" />
+            <StatCard label="Kazanma oranı" value={`%${duel?.winRate ?? 0}`} tone="text-emerald-400" />
+            <StatCard label="Düello maçı" value={duel?.games ?? 0} />
+            <StatCard label="Beraberlik" value={duel?.draws ?? 0} />
+            <StatCard label="Günlük oyun" value={daily?.games ?? 0} />
+            <StatCard label="Günlük seri" value={`🔥 ${daily?.currentStreak ?? 0}`} tone="text-amber-400" />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Link
+              to="/liderlik"
+              className="h-11 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition"
+            >
+              Liderlik Tablosu
+            </Link>
+            <button
+              onClick={handleSignOut}
+              className="h-11 rounded-xl bg-secondary text-secondary-foreground font-medium hover:opacity-90 transition"
+            >
+              Çıkış Yap
+            </button>
+          </div>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10 text-white relative">
-      <div className="absolute top-6 left-6">
-        <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
-          ← Ana Sayfa
-        </Link>
-      </div>
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl">
-        <div className="flex bg-slate-950 p-1 rounded-xl mb-6 border border-slate-800">
+    <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
+      <div className="mx-auto max-w-md card-soft p-8">
+        <div className="flex bg-secondary p-1 rounded-xl mb-6">
           <button
-            onClick={() => { setIsLogin(true); setMsg(null); }}
-            className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${isLogin ? 'bg-slate-800 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+            onClick={() => {
+              setMode("login");
+              setMsg(null);
+            }}
+            className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
+              mode === "login" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+            }`}
           >
             Giriş Yap
           </button>
           <button
-            onClick={() => { setIsLogin(false); setMsg(null); }}
-            className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${!isLogin ? 'bg-slate-800 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+            onClick={() => {
+              setMode("register");
+              setMsg(null);
+            }}
+            className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
+              mode === "register" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+            }`}
           >
             Kayıt Ol
           </button>
         </div>
 
         <h2 className="text-2xl font-bold text-center mb-1">
-          {isLogin ? 'Tekrar Hoş Geldin! 👋' : 'Profil Oluştur 👤'}
+          {mode === "login" ? "Tekrar Hoş Geldin! 👋" : "Profil Oluştur 👤"}
         </h2>
-        <p className="text-xs text-slate-400 text-center mb-6">
-          {isLogin ? 'İstatistiklerine ve serine erişmek için giriş yap.' : 'Serini saklamak için kayıt ol.'}
+        <p className="text-xs text-muted-foreground text-center mb-6">
+          {mode === "login"
+            ? "İstatistiklerine ve düellolara erişmek için giriş yap."
+            : "Düello ve günlük mod istatistiklerin hesabında saklanır."}
         </p>
 
-        <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
-          {!isLogin && (
+        <form onSubmit={mode === "login" ? handleSignIn : handleSignUp} className="space-y-4">
+          {mode === "register" && (
             <div>
-              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block mb-1">
-                Kullanıcı Adı
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
+                Görünen Ad
               </label>
               <input
                 type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="ör.Kadir34"
-                className="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none transition text-white"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                maxLength={32}
+                placeholder="ör. Ada"
+                className="w-full h-11 px-3 rounded-xl bg-input outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           )}
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block mb-1">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
               E-posta
             </label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={formEmail}
+              onChange={(e) => setFormEmail(e.target.value)}
               placeholder="ornek@mail.com"
-              className="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none transition text-white"
+              autoComplete="email"
+              className="w-full h-11 px-3 rounded-xl bg-input outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block mb-1">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
               Şifre
             </label>
             <div className="relative">
               <input
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="******"
-                className="w-full h-11 px-3 pr-12 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none transition text-white"
+                placeholder="••••••"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                className="w-full h-11 px-3 pr-16 rounded-xl bg-input outline-none focus:ring-2 focus:ring-ring"
               />
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white transition"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
               >
-                {showPassword ? 'Gizle' : 'Göster'}
+                {showPassword ? "Gizle" : "Göster"}
               </button>
             </div>
           </div>
 
           {msg && (
-            <div className={`p-3 rounded-xl text-xs font-medium text-center ${msg.type === 'error' ? 'bg-rose-950/50 border border-rose-800 text-rose-300' : 'bg-emerald-950/50 border border-emerald-800 text-emerald-300'}`}>
+            <div
+              className={`p-3 rounded-xl text-xs font-medium text-center ${
+                msg.type === "error"
+                  ? "bg-destructive/10 border border-destructive/40 text-destructive"
+                  : "bg-emerald-950/40 border border-emerald-800 text-emerald-300"
+              }`}
+            >
               {msg.text}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full h-12 bg-indigo-600 hover:bg-indigo-500 font-bold rounded-xl transition shadow-lg disabled:opacity-50 mt-2"
+            disabled={busy}
+            className="w-full h-12 bg-primary hover:opacity-90 font-bold rounded-xl transition shadow-lg disabled:opacity-50"
           >
-            {loading ? 'İşleniyor...' : isLogin ? 'Giriş Yap 🚀' : 'Hesap Oluştur ✨'}
+            {busy ? "İşleniyor…" : mode === "login" ? "Giriş Yap 🚀" : "Hesap Oluştur ✨"}
           </button>
         </form>
       </div>
     </main>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  tone?: string;
+}) {
+  return (
+    <div className="bg-secondary/60 p-3 rounded-xl border border-border/50">
+      <div className={`text-2xl font-extrabold ${tone ?? ""}`}>{value}</div>
+      <div className="text-[11px] text-muted-foreground uppercase mt-0.5">{label}</div>
+    </div>
   );
 }

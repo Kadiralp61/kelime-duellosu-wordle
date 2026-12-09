@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 
 export const Route = createFileRoute("/hakkimizda")({
   head: () => ({
     meta: [
-      { title: "Hakkımızda • Kelime Düellosu" },
-      { name: "description", content: "Kelime Düellosu'nun hikayesi: Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimi." },
-      { property: "og:title", content: "Hakkımızda • Kelime Düellosu" },
+      { title: pageTitle("Hakkımızda") },
+      {
+        name: "description",
+        content: `${BRAND.name}'nun hikayesi: Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimi.`,
+      },
+      { property: "og:title", content: pageTitle("Hakkımızda") },
       { property: "og:description", content: "Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimi." },
     ],
+    links: [canonicalLink("/hakkimizda")],
   }),
   component: HakkimizdaPage,
 });
@@ -17,7 +22,7 @@ function HakkimizdaPage() {
     <main className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl sm:text-4xl font-bold">Hakkımızda</h1>
       <p className="mt-4 text-muted-foreground leading-relaxed">
-        Kelime Düellosu, Türkçe kelime severler için tasarlanmış modern bir Wordle
+        {BRAND.name}, Türkçe kelime severler için tasarlanmış modern bir Wordle
         deneyimidir. Amacımız arkadaşlarla ve tek başına oynanabilen, hızlı ve
         keyifli bir kelime oyunu sunmak.
       </p>

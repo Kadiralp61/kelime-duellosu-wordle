@@ -1,18 +1,21 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  submitWord as submitWordFn,
-  submitGuess as submitGuessFn,
-  restartRoom as restartRoomFn,
-  getRevealedWords,
+  claimTimeout as claimTimeoutFn,
   getRoomState,
+  joinRoom as joinRoomFn,
+  leaveRoom as leaveRoomFn,
+  requestRematch as requestRematchFn,
+  submitGuess as submitGuessFn,
+  submitWord as submitWordFn,
+  type GuessView,
+  type RoomState,
+  type RoomView,
 } from "@/lib/room.functions";
-
 import {
   MAX_GUESSES,
   WORD_LEN,
-  getPlayerId,
   isTurkishWord,
   isValidWord,
   letters,
@@ -20,173 +23,313 @@ import {
   trUpper,
   type LetterResult,
 } from "@/lib/game";
+import { describeError } from "@/lib/messages";
 
 export const Route = createFileRoute("/room/$code")({
+  head: () => ({
+    meta: [{ name: "robots", content: "noindex" }],
+  }),
   component: RoomPage,
 });
-
-type Room = {
-  id: string;
-  code: string;
-  status: string;
-  player1_id: string | null;
-  player2_id: string | null;
-  player1_name: string | null;
-  player2_name: string | null;
-  player1_word_set: boolean;
-  player2_word_set: boolean;
-  turn: number;
-  winner: string | null;
-};
-
-type Guess = {
-  id: string;
-  room_id: string;
-  player_num: number;
-  guess: string;
-  result: string;
-  created_at: string;
-};
 
 function RoomPage() {
   const { code } = Route.useParams();
   const navigate = useNavigate();
-  const pid = typeof window !== "undefined" ? getPlayerId() : "";
   const fetchState = useServerFn(getRoomState);
+  const claimTimeout = useServerFn(claimTimeoutFn);
+  const joinRoomCall = useServerFn(joinRoomFn);
+  const leaveRoomCall = useServerFn(leaveRoomFn);
 
-  const [room, setRoom] = useState<Room | null>(null);
-  const [guesses, setGuesses] = useState<Guess[]>([]);
-  const [notFound, setNotFound] = useState(false);
+  const [state, setState] = useState<RoomState | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [nonce, setNonce] = useState(0);
+  const [clockSkew, setClockSkew] = useState(0);
+
+  const claimedRef = useRef("");
+
+  const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
     let mounted = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let inFlight = false;
 
     async function tick() {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const res = await fetchState({ data: { code, playerId: pid || undefined } });
+        const res = await fetchState({ data: { code } });
         if (!mounted) return;
-        if (!res.room) {
-          setNotFound(true);
-          return;
+        setState(res);
+        setClockSkew(Date.parse(res.serverNow) - Date.now());
+        setError(null);
+
+        // Rakip süresi dolduysa ve sıra bana geçecekse zaman aşımını talep et.
+        if (
+          res.room &&
+          res.room.status === "playing" &&
+          res.me !== 0 &&
+          res.room.turn !== res.me &&
+          res.room.turn_deadline &&
+          Date.parse(res.room.turn_deadline) <= Date.parse(res.serverNow)
+        ) {
+          const key = `${res.room.id}:${res.room.match_no}:${res.room.turn}:${res.room.turn_deadline}`;
+          if (claimedRef.current !== key) {
+            claimedRef.current = key;
+            void claimTimeout({ data: { roomId: res.room.id } }).catch(() => {});
+          }
         }
-        setRoom(res.room as Room);
-        setGuesses(res.guesses as Guess[]);
-      } catch {
-        // transient error — will retry
+      } catch (e) {
+        if (mounted && !state) setError(describeError(e));
       } finally {
+        inFlight = false;
         if (mounted) timer = setTimeout(tick, 1500);
       }
     }
+
     void tick();
     return () => {
       mounted = false;
       if (timer) clearTimeout(timer);
     };
-  }, [code, pid, fetchState]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, fetchState, claimTimeout, nonce]);
 
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* pano erişimi yoksa yoksay */
+    }
+  }
 
-  const meNum: 1 | 2 | 0 = useMemo(() => {
-    if (!room) return 0;
-    if (room.player1_id === pid) return 1;
-    if (room.player2_id === pid) return 2;
-    return 0;
-  }, [room, pid]);
+  async function doJoin() {
+    setJoining(true);
+    setError(null);
+    try {
+      await joinRoomCall({ data: { code } });
+      refresh();
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setJoining(false);
+    }
+  }
 
-  if (notFound) {
+  if (error && !state) {
     return (
       <main className="min-h-screen flex items-center justify-center p-4">
-        <div className="card-soft p-8 text-center">
-          <h1 className="text-xl font-bold">Oda bulunamadı</h1>
-          <Link to="/" className="mt-4 inline-block text-primary underline">Ana sayfaya dön</Link>
+        <div className="card-soft p-8 text-center max-w-sm">
+          <h1 className="text-xl font-bold">Bir sorun oluştu</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+          <Link to="/" className="mt-5 inline-block text-primary underline">
+            Ana sayfaya dön
+          </Link>
         </div>
       </main>
     );
   }
-  if (!room) {
-    return <main className="min-h-screen flex items-center justify-center">Yükleniyor…</main>;
+
+  if (!state) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <span className="text-muted-foreground">Yükleniyor…</span>
+      </main>
+    );
   }
 
-  if (meNum === 0 && room.player1_id && room.player2_id) {
+  if (!state.room) {
     return (
       <main className="min-h-screen flex items-center justify-center p-4">
         <div className="card-soft p-8 text-center max-w-sm">
-          <h1 className="text-xl font-bold">Bu oda dolu</h1>
-          <p className="text-sm text-muted-foreground mt-2">Başka bir oda kurabilirsin.</p>
-          <Link to="/" className="mt-5 inline-block text-primary underline">Ana sayfa</Link>
+          <h1 className="text-xl font-bold">Oda bulunamadı</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Kodu kontrol et ya da yeni bir oda kur.</p>
+          <Link to="/" className="mt-5 inline-block text-primary underline">
+            Ana sayfaya dön
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const room = state.room;
+  const me = state.me;
+
+  if (state.requiresAuth) {
+    return (
+      <AuthGate code={code} />
+    );
+  }
+
+  if (me === 0) {
+    const canJoin = room.status === "waiting";
+    return (
+      <main className="min-h-screen flex items-center justify-center p-4">
+        <div className="card-soft p-8 text-center max-w-sm">
+          <div className="text-4xl">🎟️</div>
+          <h1 className="mt-3 text-xl font-bold">
+            {canJoin ? "Bu odaya katıl" : "Bu odada oyuncu değilsin"}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {canJoin
+              ? "Oda kodu paylaşıldı. Katılıp gizli kelimeni seç."
+              : "Oyun başlamış ya da oda dolu. Kendi odanı kurabilirsin."}
+          </p>
+          {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+          <div className="mt-5 flex flex-col gap-2">
+            {canJoin && (
+              <button
+                onClick={doJoin}
+                disabled={joining}
+                className="h-11 px-5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-60"
+              >
+                {joining ? "Katılınıyor…" : "Odaya Katıl"}
+              </button>
+            )}
+            <Link to="/" className="text-primary underline text-sm">
+              Ana sayfa
+            </Link>
+          </div>
         </div>
       </main>
     );
   }
 
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/room/${code}` : "";
-  async function copyCode() {
+
+  async function exitRoom() {
     try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
+      await leaveRoomCall({ data: { roomId: room.id } });
+    } catch {
+      /* ayrılma başarısız olsa da ana sayfaya dön */
+    }
+    navigate({ to: "/" });
   }
 
   return (
     <main className="min-h-screen px-4 py-8 pt-20 sm:pt-24">
       <header className="max-w-5xl mx-auto flex items-center justify-between mb-6">
-        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Çık</Link>
+        <button
+          onClick={exitRoom}
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← Çık
+        </button>
         <div className="text-center">
           <div className="text-xs uppercase tracking-widest text-muted-foreground">Oda Kodu</div>
-          <button onClick={copyCode} className="font-bold text-lg tracking-[0.3em] text-primary">
+          <button
+            onClick={copyCode}
+            className="font-bold text-lg tracking-[0.3em] text-primary"
+            title="Kodu kopyala"
+          >
             {code} {copied ? "✓" : "⧉"}
           </button>
         </div>
         <div className="w-10" />
       </header>
 
-      {room.status === "waiting" && <WaitingView room={room} shareUrl={shareUrl} meNum={meNum} />}
-      {room.status === "setting" && <SettingView room={room} meNum={meNum} pid={pid} />}
+      {room.status === "waiting" && (
+        <WaitingView room={room} shareUrl={shareUrl} me={me} />
+      )}
+      {room.status === "setting" && (
+        <SettingView room={room} me={me} onRefresh={refresh} />
+      )}
       {(room.status === "playing" || room.status === "finished") && (
-        <PlayView room={room} guesses={guesses} meNum={meNum} pid={pid} onExit={() => navigate({ to: "/" })} />
+        <PlayView
+          room={room}
+          guesses={state.guesses}
+          revealed={state.revealed}
+          me={me}
+          clockSkew={clockSkew}
+          onRefresh={refresh}
+          onExit={() => navigate({ to: "/" })}
+        />
+      )}
+      {room.status === "abandoned" && (
+        <div className="max-w-md mx-auto card-soft p-8 text-center">
+          <h2 className="text-xl font-bold">Oda kapandı</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Bu oyun sonlandırıldı.</p>
+          <Link to="/" className="mt-5 inline-block text-primary underline">
+            Yeni oda kur
+          </Link>
+        </div>
       )}
     </main>
   );
 }
 
-function WaitingView({ room, shareUrl, meNum }: { room: Room; shareUrl: string; meNum: 0 | 1 | 2 }) {
+function AuthGate({ code }: { code: string }) {
+  return (
+    <main className="min-h-screen flex items-center justify-center p-4">
+      <div className="card-soft p-8 text-center max-w-sm">
+        <div className="text-4xl">🔐</div>
+        <h1 className="mt-3 text-xl font-bold">Giriş yapmalısın</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Düelloya katılmak için hesabına giriş yap. Oda kodu:{" "}
+          <span className="font-semibold text-foreground tracking-widest">{code}</span>
+        </p>
+        <Link
+          to="/profile"
+          search={{ redirect: `/room/${code}` }}
+          className="mt-5 inline-flex h-11 items-center justify-center px-5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition"
+        >
+          Giriş / Kayıt
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function WaitingView({ room, shareUrl, me }: { room: RoomView; shareUrl: string; me: 1 | 2 }) {
   return (
     <div className="max-w-md mx-auto card-soft p-8 text-center animate-fade-in">
-      <div className="text-4xl">{"\n"}</div>
+      <div className="text-4xl">⏳</div>
       <h2 className="mt-2 text-2xl font-bold">Rakip bekleniyor…</h2>
       <p className="text-sm text-muted-foreground mt-2">
         Bu kodu ya da bağlantıyı rakibine gönder.
       </p>
       <div className="mt-4 p-3 rounded-lg bg-secondary text-sm break-all">{shareUrl}</div>
       <p className="text-xs text-muted-foreground mt-4">
-        {meNum === 1 ? `${room.player1_name} olarak bekliyorsun.` : "Odaya bağlandın."}
+        {me === 1 ? `${room.player1_name} olarak bekliyorsun.` : "Odaya bağlandın."}
       </p>
     </div>
   );
 }
 
-function SettingView({ room, meNum, pid }: { room: Room; meNum: 0 | 1 | 2; pid: string }) {
+function SettingView({
+  room,
+  me,
+  onRefresh,
+}: {
+  room: RoomView;
+  me: 1 | 2;
+  onRefresh: () => void;
+}) {
+  const submitWord = useServerFn(submitWordFn);
   const [word, setWord] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const submitWord = useServerFn(submitWordFn);
 
-  const mySubmitted = meNum === 1 ? room.player1_word_set : meNum === 2 ? room.player2_word_set : false;
-  const theirSubmitted = meNum === 1 ? room.player2_word_set : meNum === 2 ? room.player1_word_set : false;
+  const mySubmitted =
+    me === 1 ? room.player1_word_set : me === 2 ? room.player2_word_set : false;
+  const theirSubmitted =
+    me === 1 ? room.player2_word_set : me === 2 ? room.player1_word_set : false;
 
   async function submit() {
     setErr(null);
     const w = trUpper(word.trim());
     if (!isValidWord(w)) return setErr("5 harfli Türkçe bir kelime gir.");
     if (!(await isTurkishWord(w))) return setErr("Bu kelime Türkçe sözlükte yok.");
-    if (meNum === 0) return setErr("Bu odada oyuncu değilsin.");
     setSaving(true);
     try {
-      await submitWord({ data: { roomId: room.id, playerId: pid, word: w } });
+      await submitWord({ data: { roomId: room.id, word: w } });
+      onRefresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Kaydedilemedi.");
+      setErr(describeError(e));
     } finally {
       setSaving(false);
     }
@@ -215,7 +358,7 @@ function SettingView({ room, meNum, pid }: { room: Room; meNum: 0 | 1 | 2; pid: 
           <input
             autoFocus
             value={word}
-            onChange={(e) => setWord(trUpper(e.target.value))}
+            onChange={(e) => setWord(trUpper(e.target.value).slice(0, WORD_LEN))}
             maxLength={WORD_LEN}
             className="w-full h-14 px-4 rounded-xl bg-input text-center font-display font-bold text-2xl tracking-[0.4em] uppercase outline-none focus:ring-2 focus:ring-ring"
             placeholder="•••••"
@@ -225,44 +368,61 @@ function SettingView({ room, meNum, pid }: { room: Room; meNum: 0 | 1 | 2; pid: 
             disabled={saving}
             className="mt-4 w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-60"
           >
-            Kelimeyi Kilitle
+            {saving ? "Kaydediliyor…" : "Kelimeyi Kilitle"}
           </button>
           {err && <p className="mt-3 text-sm text-destructive text-center">{err}</p>}
           <p className="text-xs text-muted-foreground text-center mt-3">
-            İki oyuncu da onayladığında düello başlar{"\u00a0"}
+            İki oyuncu da onayladığında düello başlar.
           </p>
         </>
       )}
 
       <div className="mt-6 flex justify-between text-xs text-muted-foreground">
-        <span>{room.player1_name ?? "Oyuncu 1"}{"\u00a0"}</span>
-        <span>{room.player2_name ?? "Oyuncu 2"}{"\u00a0"}</span>
+        <span>
+          {room.player1_name ?? "Oyuncu 1"} {room.player1_word_set ? "✅" : "…"}
+        </span>
+        <span>
+          {room.player2_name ?? "Oyuncu 2"} {room.player2_word_set ? "✅" : "…"}
+        </span>
       </div>
     </div>
   );
 }
 
 function PlayView({
-  room, guesses, meNum, pid, onExit,
-}: { room: Room; guesses: Guess[]; meNum: 0 | 1 | 2; pid: string; onExit: () => void }) {
-  const myGuesses = guesses.filter((g) => g.player_num === meNum);
-  const oppGuesses = guesses.filter((g) => g.player_num !== meNum);
+  room,
+  guesses,
+  revealed,
+  me,
+  clockSkew,
+  onRefresh,
+  onExit,
+}: {
+  room: RoomView;
+  guesses: GuessView[];
+  revealed: RoomState["revealed"];
+  me: 1 | 2;
+  clockSkew: number;
+  onRefresh: () => void;
+  onExit: () => void;
+}) {
   const submitGuess = useServerFn(submitGuessFn);
+  const myGuesses = guesses.filter((g) => g.player_num === me);
+  const oppGuesses = guesses.filter((g) => g.player_num !== me);
 
-  const isMyTurn = room.status === "playing" && room.turn === meNum;
   const finished = room.status === "finished";
+  const isMyTurn = room.status === "playing" && room.turn === me;
 
   const [current, setCurrent] = useState("");
-  const [flipRow, setFlipRow] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [guessErr, setGuessErr] = useState<string | null>(null);
+  const [flipRow, setFlipRow] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isMyTurn) setCurrent("");
   }, [isMyTurn]);
 
-  const [guessErr, setGuessErr] = useState<string | null>(null);
   const submit = useCallback(async () => {
-    if (meNum === 0) return;
     const guess = trUpper(current);
     if (!isValidWord(guess)) return;
     if (!(await isTurkishWord(guess))) {
@@ -272,26 +432,32 @@ function PlayView({
     setGuessErr(null);
     setSubmitting(true);
     try {
-      await submitGuess({ data: { roomId: room.id, playerId: pid, guess } });
+      await submitGuess({ data: { roomId: room.id, guess } });
       setFlipRow(myGuesses.length);
       setCurrent("");
+      onRefresh();
     } catch (e) {
-      setGuessErr(e instanceof Error ? e.message : "Gönderilemedi.");
+      setGuessErr(describeError(e));
     } finally {
       setSubmitting(false);
     }
-  }, [current, meNum, room.id, pid, submitGuess, myGuesses.length]);
+  }, [current, myGuesses.length, room.id, submitGuess, onRefresh]);
 
-  const onKey = useCallback((k: string) => {
-    if (!isMyTurn || submitting || finished) return;
-    if (k === "ENTER") { void submit(); return; }
-    if (k === "BACK") { setCurrent((c) => letters(c).slice(0, -1).join("")); return; }
-    setCurrent((c) => {
-      const ls = letters(c);
-      if (ls.length >= WORD_LEN) return c;
-      return (c + k);
-    });
-  }, [isMyTurn, submitting, finished, submit]);
+  const onKey = useCallback(
+    (k: string) => {
+      if (!isMyTurn || submitting || finished) return;
+      if (k === "ENTER") {
+        void submit();
+        return;
+      }
+      if (k === "BACK") {
+        setCurrent((c) => letters(c).slice(0, -1).join(""));
+        return;
+      }
+      setCurrent((c) => (letters(c).length >= WORD_LEN ? c : c + k));
+    },
+    [isMyTurn, submitting, finished, submit],
+  );
 
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -299,7 +465,7 @@ function PlayView({
       else if (e.key === "Backspace") onKey("BACK");
       else if (e.key.length === 1) {
         const up = trUpper(e.key);
-        if (up.length === 1 && /[A-ZÇĞİÖŞÜ]/.test(up)) onKey(up);
+        if (/^[A-ZÇĞİÖŞÜ]$/.test(up)) onKey(up);
       }
     }
     window.addEventListener("keydown", handler);
@@ -322,15 +488,25 @@ function PlayView({
     return state;
   }, [myGuesses]);
 
+  const oppName = me === 1 ? room.player2_name ?? "Rakip" : room.player1_name ?? "Rakip";
+
   return (
     <div className="max-w-5xl mx-auto">
       <div className="text-center mb-4">
-        <StatusBanner room={room} meNum={meNum} />
+        <StatusBanner room={room} me={me} />
+        {room.status === "playing" && (
+          <TurnTimer
+            deadline={room.turn_deadline}
+            skew={clockSkew}
+            active={isMyTurn}
+            opponentName={oppName}
+          />
+        )}
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         <Board
-          title={`Senin tahminlerin (Rakibin kelimesi)`}
+          title="Senin tahminlerin"
           rows={myGuesses}
           current={isMyTurn ? current : ""}
           maxRows={MAX_GUESSES}
@@ -338,7 +514,7 @@ function PlayView({
           highlight
         />
         <Board
-          title={`${meNum === 1 ? room.player2_name ?? "Rakip" : room.player1_name ?? "Rakip"}'in tahminleri`}
+          title={`${oppName} tahminleri`}
           rows={oppGuesses}
           current=""
           maxRows={MAX_GUESSES}
@@ -348,37 +524,93 @@ function PlayView({
 
       {!finished && (
         <div className="mt-6">
-          {guessErr && (
-            <div className="mb-3 text-center text-sm text-destructive">{guessErr}</div>
-          )}
+          {guessErr && <div className="mb-3 text-center text-sm text-destructive">{guessErr}</div>}
           <Keyboard onKey={onKey} keyState={keyState} disabled={!isMyTurn || submitting} />
         </div>
       )}
 
-      {finished && <EndCard room={room} meNum={meNum} pid={pid} onExit={onExit} />}
+      {finished && (
+        <EndCard
+          key={`${room.match_no}-${room.status}-${room.closed_reason ?? ""}`}
+          room={room}
+          revealed={revealed}
+          me={me}
+          onRefresh={onRefresh}
+          onExit={onExit}
+        />
+      )}
     </div>
   );
 }
 
-function StatusBanner({ room, meNum }: { room: Room; meNum: 0 | 1 | 2 }) {
+function TurnTimer({
+  deadline,
+  skew,
+  active,
+  opponentName,
+}: {
+  deadline: string | null;
+  skew: number;
+  active: boolean;
+  opponentName: string;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+
+  const remainingMs = deadline ? Date.parse(deadline) - (now + skew) : 0;
+  const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+
+  if (!deadline) return null;
+
+  return (
+    <div className="mt-1 text-sm text-muted-foreground">
+      {active ? (
+        <span className={seconds <= 15 ? "text-destructive font-semibold" : "font-medium"}>
+          ⏱️ {seconds} sn içinde tahmin et
+        </span>
+      ) : (
+        <span>
+          ⏱️ {opponentName} için {seconds} sn
+        </span>
+      )}
+    </div>
+  );
+}
+
+function StatusBanner({ room, me }: { room: RoomView; me: 1 | 2 }) {
   if (room.status === "finished") {
     if (room.winner === "draw") return <h2 className="text-2xl font-bold">Berabere 🤝</h2>;
     const winNum = Number(room.winner);
-    const iWon = winNum === meNum;
+    const iWon = winNum === me;
     const name = winNum === 1 ? room.player1_name : room.player2_name;
-    return <h2 className="text-2xl font-bold">{iWon ? "Kazandın 🏆" : `${name} kazandı\u00a0`}</h2>;
+    return (
+      <h2 className="text-2xl font-bold">{iWon ? "Kazandın 🏆" : `${name} kazandı`}</h2>
+    );
   }
-
-  if (room.turn === meNum) return <h2 className="text-2xl font-bold text-primary animate-fade-in">Sıra sende ✨</h2>;
-  const oppName = meNum === 1 ? room.player2_name : room.player1_name;
+  if (room.closed_reason === "left") {
+    return <h2 className="text-lg text-muted-foreground">Rakip odadan ayrıldı</h2>;
+  }
+  if (room.turn === me) {
+    return <h2 className="text-2xl font-bold text-primary animate-fade-in">Sıra sende ✨</h2>;
+  }
+  const oppName = me === 1 ? room.player2_name : room.player1_name;
   return <h2 className="text-lg text-muted-foreground">{oppName ?? "Rakip"} tahmin ediyor…</h2>;
 }
 
 function Board({
-  title, rows, current, maxRows, flipRow, highlight,
+  title,
+  rows,
+  current,
+  maxRows,
+  flipRow,
+  highlight,
 }: {
   title: string;
-  rows: Guess[];
+  rows: GuessView[];
   current: string;
   maxRows: number;
   flipRow: number | null;
@@ -426,7 +658,9 @@ const ROW2 = "ASDFGHJKLŞİ".split("");
 const ROW3 = "ZCVBNMÖÇ".split("");
 
 function Keyboard({
-  onKey, keyState, disabled,
+  onKey,
+  keyState,
+  disabled,
 }: {
   onKey: (k: string) => void;
   keyState: Record<string, LetterResult>;
@@ -439,72 +673,139 @@ function Keyboard({
   return (
     <div className="max-w-2xl mx-auto flex flex-col items-stretch gap-1.5 select-none px-1">
       <div className="flex gap-1 justify-center">
-        {ROW1.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>{k}</button>)}
+        {ROW1.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>
+            {k}
+          </button>
+        ))}
       </div>
       <div className="flex gap-1 justify-center">
-        {ROW2.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>{k}</button>)}
+        {ROW2.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>
+            {k}
+          </button>
+        ))}
       </div>
       <div className="flex gap-1 justify-center">
-        <button className="key" style={{ flex: "1.6 1 0", minWidth: "3.25rem" }} onClick={() => onKey("ENTER")} disabled={disabled}>ENTER</button>
-        {ROW3.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>{k}</button>)}
-        <button className="key" style={{ flex: "1.3 1 0", minWidth: "2.5rem" }} onClick={() => onKey("BACK")} disabled={disabled}>⌫</button>
+        <button
+          className="key"
+          style={{ flex: "1.6 1 0", minWidth: "3.25rem" }}
+          onClick={() => onKey("ENTER")}
+          disabled={disabled}
+        >
+          ENTER
+        </button>
+        {ROW3.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)} disabled={disabled}>
+            {k}
+          </button>
+        ))}
+        <button
+          className="key"
+          style={{ flex: "1.3 1 0", minWidth: "2.5rem" }}
+          onClick={() => onKey("BACK")}
+          disabled={disabled}
+        >
+          ⌫
+        </button>
       </div>
     </div>
   );
 }
 
+function EndCard({
+  room,
+  revealed,
+  me,
+  onRefresh,
+  onExit,
+}: {
+  room: RoomView;
+  revealed: RoomState["revealed"];
+  me: 1 | 2;
+  onRefresh: () => void;
+  onExit: () => void;
+}) {
+  const rematch = useServerFn(requestRematchFn);
+  const leave = useServerFn(leaveRoomFn);
+  const [requesting, setRequesting] = useState(false);
+  const [left, setLeft] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
-function EndCard({ room, meNum, pid, onExit }: { room: Room; meNum: 0 | 1 | 2; pid: string; onExit: () => void }) {
-  const restart = useServerFn(restartRoomFn);
-  const reveal = useServerFn(getRevealedWords);
-  const [p1Word, setP1Word] = useState<string>("?????");
-  const [p2Word, setP2Word] = useState<string>("?????");
+  const myRematch = me === 1 ? room.rematch_p1 : room.rematch_p2;
+  const oppRematch = me === 1 ? room.rematch_p2 : room.rematch_p1;
+  const opponentLeft = room.closed_reason === "left";
+  const iWon = room.winner === String(me);
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const r = await reveal({ data: { roomId: room.id } });
-        if (!mounted) return;
-        setP1Word(r.player1_word ?? "?????");
-        setP2Word(r.player2_word ?? "?????");
-      } catch {}
-    })();
-    return () => { mounted = false; };
-  }, [room.id, reveal]);
-
-  async function doRestart() {
-    if (meNum === 0) return;
+  async function doRematch() {
+    setMsg(null);
+    setRequesting(true);
     try {
-      await restart({ data: { roomId: room.id, playerId: pid } });
-    } catch {}
+      await rematch({ data: { roomId: room.id } });
+      onRefresh();
+    } catch (e) {
+      setMsg(describeError(e));
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  async function doLeave() {
+    if (left) return;
+    setLeft(true);
+    try {
+      await leave({ data: { roomId: room.id } });
+    } catch {
+      /* yine de çık */
+    }
+    onExit();
   }
 
   return (
     <div className="mt-8 card-soft p-6 max-w-md mx-auto text-center animate-fade-in">
-      <div className="text-3xl mb-2">
-        {room.winner === "draw" ? "🤝" : Number(room.winner) === meNum ? "🏆" : "\n"}
-      </div>
+      <div className="text-3xl mb-2">{room.winner === "draw" ? "🤝" : iWon ? "🏆" : "🎯"}</div>
 
-      <div className="text-sm text-muted-foreground">Gizli kelimeler açıklandı:</div>
+      <div className="text-sm text-muted-foreground">Gizli kelimeler:</div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div className="p-3 rounded-xl bg-secondary">
-          <div className="text-xs text-muted-foreground">{room.player1_name}</div>
-          <div className="font-display font-bold tracking-[0.25em] text-lg">{p1Word}</div>
+          <div className="text-xs text-muted-foreground">{room.player1_name ?? "Oyuncu 1"}</div>
+          <div className="font-display font-bold tracking-[0.25em] text-lg">
+            {revealed?.player1_word ?? "?????"}
+          </div>
         </div>
         <div className="p-3 rounded-xl bg-secondary">
-          <div className="text-xs text-muted-foreground">{room.player2_name}</div>
-          <div className="font-display font-bold tracking-[0.25em] text-lg">{p2Word}</div>
+          <div className="text-xs text-muted-foreground">{room.player2_name ?? "Oyuncu 2"}</div>
+          <div className="font-display font-bold tracking-[0.25em] text-lg">
+            {revealed?.player2_word ?? "?????"}
+          </div>
         </div>
       </div>
+
+      {opponentLeft && (
+        <p className="mt-4 text-sm text-destructive">Rakip odadan ayrıldı, yeni maç başlatılamaz.</p>
+      )}
+      {msg && <p className="mt-3 text-sm text-destructive">{msg}</p>}
+
       <div className="mt-5 flex gap-3 justify-center">
-        <button onClick={doRestart} className="h-11 px-5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90">
-          Yeniden Oyna
+        <button
+          onClick={doRematch}
+          disabled={requesting || myRematch || opponentLeft}
+          className="h-11 px-5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-60"
+        >
+          {myRematch ? "Onayın alındı ✓" : requesting ? "Gönderiliyor…" : "Yeniden Oyna"}
         </button>
-        <button onClick={onExit} className="h-11 px-5 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:opacity-90">
+        <button
+          onClick={doLeave}
+          disabled={left}
+          className="h-11 px-5 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:opacity-90 transition disabled:opacity-60"
+        >
           Çık
         </button>
       </div>
+
+      {myRematch && !oppRematch && !opponentLeft && (
+        <p className="mt-3 text-xs text-muted-foreground">Rakibin onayı bekleniyor…</p>
+      )}
     </div>
   );
 }

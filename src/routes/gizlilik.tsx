@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 
 export const Route = createFileRoute("/gizlilik")({
   head: () => ({
     meta: [
-      { title: "Gizlilik Politikası • Kelime Düellosu" },
-      { name: "description", content: "Kelime Düellosu gizlilik politikası. Verilerinizi nasıl işlediğimize dair açıklamalar." },
-      { property: "og:title", content: "Gizlilik Politikası • Kelime Düellosu" },
+      { title: pageTitle("Gizlilik Politikası") },
+      {
+        name: "description",
+        content: `${BRAND.name} gizlilik politikası. Verilerinizi nasıl işlediğimize dair açıklamalar.`,
+      },
+      { property: "og:title", content: pageTitle("Gizlilik Politikası") },
       { property: "og:description", content: "Verilerinizi nasıl işlediğimize dair açıklamalar." },
     ],
+    links: [canonicalLink("/gizlilik")],
   }),
   component: GizlilikPage,
 });
@@ -21,7 +26,7 @@ function GizlilikPage() {
       </p>
       <div className="mt-6 space-y-4 text-muted-foreground leading-relaxed">
         <p>
-          Kelime Düellosu olarak gizliliğinize önem veriyoruz. Bu sayfa, hangi bilgileri
+          {BRAND.name} olarak gizliliğinize önem veriyoruz. Bu sayfa, hangi bilgileri
           topladığımızı ve nasıl kullandığımızı açıklar.
         </p>
         <h2 className="text-xl font-semibold text-foreground mt-6">Toplanan Bilgiler</h2>
@@ -36,7 +41,7 @@ function GizlilikPage() {
         </p>
         <h2 className="text-xl font-semibold text-foreground mt-6">İletişim</h2>
         <p>
-          Sorularınız için iletisim.kiraloyun@gmail.com adresine yazabilirsiniz.
+          Sorularınız için {BRAND.email} adresine yazabilirsiniz.
         </p>
       </div>
     </main>

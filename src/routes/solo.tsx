@@ -9,17 +9,21 @@ import {
   type LetterResult,
 } from "@/lib/game";
 import { pickWord, type Difficulty, type WordLength } from "@/lib/solo-words";
+import { pageTitle, canonicalLink } from "@/config/brand";
 
 const SOLO_MAX_GUESSES = 6;
+const SOLO_DESCRIPTION =
+  "Sistemin seçtiği gizli Türkçe kelimeyi bul. 5, 6 veya 7 harfli kelimelerle tek başına oyna.";
 
 export const Route = createFileRoute("/solo")({
   head: () => ({
     meta: [
-      { title: "Tek Kişilik Mod • Kelime Düellosu" },
-      { name: "description", content: "Sistemin seçtiği gizli Türkçe kelimeyi bul. 5, 6 veya 7 harfli kelimelerle tek başına oyna." },
-      { property: "og:title", content: "Tek Kişilik Mod • Kelime Düellosu" },
-      { property: "og:description", content: "Sistemin seçtiği gizli Türkçe kelimeyi bul. 5, 6 veya 7 harfli kelimelerle tek başına oyna." },
+      { title: pageTitle("Tek Kişilik Mod") },
+      { name: "description", content: SOLO_DESCRIPTION },
+      { property: "og:title", content: pageTitle("Tek Kişilik Mod") },
+      { property: "og:description", content: SOLO_DESCRIPTION },
     ],
+    links: [canonicalLink("/solo")],
   }),
   component: SoloPage,
 });

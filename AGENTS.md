@@ -1,10 +1,19 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# Proje Notları
+
+Bu proje Türkçe bir kelime düellosu oyunudur. Cloudflare Workers üzerinde
+çalışır, veri ve kimlik doğrulama için Supabase kullanır.
+
+## Geliştirme
+
+- `npm run dev` ile geliştirme sunucusunu başlat.
+- `npm run build` üretim çıktısını `.output/` altına üretir.
+- Tip kontrolü: `npx tsc --noEmit`.
+
+## Kurallar
+
+- Oyun tablolarına istemciden doğrudan erişilmez; tüm işlemler sunucu
+  fonksiyonları ve Supabase RPC'leri üzerinden yürür.
+- Service-role anahtarı asla istemci koduna, `.env` dışındaki dosyalara veya
+  repoya yazılmaz.
+- Marka metinleri ve URL için `src/config/brand.ts` tek kaynaktır.
+- Şema değişiklikleri `supabase/migrations/` altına eklenir.

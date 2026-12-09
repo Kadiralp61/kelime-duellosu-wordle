@@ -19,6 +19,13 @@ dist-ssr
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Ortam değişkenleri (gizli anahtarlar)
+.env
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { BRAND } from "@/config/brand";
 
-const BASE_URL = "https://kiral-oyun.lovable.app";
+const BASE_URL = BRAND.url;
 
 interface SitemapEntry {
   path: string;
@@ -16,7 +17,9 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/oyunlar", changefreq: "weekly", priority: "0.9" },
+          { path: "/daily", changefreq: "daily", priority: "0.9" },
           { path: "/solo", changefreq: "weekly", priority: "0.8" },
+          { path: "/liderlik", changefreq: "daily", priority: "0.8" },
           { path: "/nasil-oynanir", changefreq: "monthly", priority: "0.7" },
           { path: "/hakkimizda", changefreq: "monthly", priority: "0.5" },
           { path: "/iletisim", changefreq: "monthly", priority: "0.5" },

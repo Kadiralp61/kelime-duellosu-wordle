@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 
 export const Route = createFileRoute("/oyunlar")({
   head: () => ({
     meta: [
-      { title: "Oyunlar • Kelime Düellosu" },
-      { name: "description", content: "Kelime Düellosu içindeki tüm oyun modlarını keşfet: tek kişilik ve iki kişilik Türkçe Wordle." },
-      { property: "og:title", content: "Oyunlar • Kelime Düellosu" },
+      { title: pageTitle("Oyunlar") },
+      {
+        name: "description",
+        content: `${BRAND.name} içindeki tüm oyun modlarını keşfet: tek kişilik ve iki kişilik Türkçe Wordle.`,
+      },
+      { property: "og:title", content: pageTitle("Oyunlar") },
       { property: "og:description", content: "Tek kişilik ve iki kişilik Türkçe kelime oyunlarını keşfet." },
     ],
+    links: [canonicalLink("/oyunlar")],
   }),
   component: OyunlarPage,
 });

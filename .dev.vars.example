@@ -1,0 +1,6 @@
+# Yerel Cloudflare Workers geliştirmesi için örnek (git'e eklemeyin).
+# `wrangler dev` bu değerleri çalışma zamanına aktarır. Gerçek dosya adı: .dev.vars
+
+SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
+SUPABASE_PUBLISHABLE_KEY="sb_publishable_XXXXXXXX"
+SUPABASE_SERVICE_ROLE_KEY="sb_secret_XXXXXXXX"

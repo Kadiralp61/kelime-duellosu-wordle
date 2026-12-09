@@ -1,14 +1,16 @@
-// Turkish Wordle-like helpers
-export const WORD_LEN = 5; // Geriye dönük uyumluluk / varsayılan değer
-export const MAX_GUESSES = 5;
+// Türkçe Wordle yardımcıları (istemci + sunucu ortak).
 
-// Turkish alphabet (uppercase)
+export const WORD_LEN = 5; // Varsayılan kelime uzunluğu
+export const MAX_GUESSES = 6; // Düello ve günlük modda tahmin hakkı
+export const TURN_SECONDS = 90; // Düelloda sıra süresi (saniye)
+
+// Türk alfabesi (büyük harf)
 export const TR_LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ".split("");
 
 export type LetterResult = "correct" | "present" | "absent";
 export type WordLength = 5 | 6 | 7;
 
-// Uppercase using Turkish locale so i -> İ and ı -> I.
+/** Türkçe yerel ayarıyla büyük harfe çevirir (i -> İ, ı -> I). */
 export function trUpper(s: string): string {
   return (s || "").trim().toLocaleUpperCase("tr-TR");
 }
@@ -17,40 +19,36 @@ export function trLower(s: string): string {
   return (s || "").trim().toLocaleLowerCase("tr-TR");
 }
 
-// Split a Turkish string into single visible letters (code point based).
+/** Türkçe bir metni görünür harflerine (kod noktası bazlı) ayırır. */
 export function letters(word: string): string[] {
   return [...trUpper(word)];
 }
 
-// Basic shape check: N Turkish letters. Does NOT verify the word exists in dictionary.
+/** Şekil kontrolü: N adet Türk harfi. Sözlükte olup olmadığını kontrol ETMEZ. */
 export function isValidWord(w: string, expectedLen: number = WORD_LEN): boolean {
   const ls = letters(w);
   if (ls.length !== expectedLen) return false;
   return ls.every((ch) => TR_LETTERS.includes(ch));
 }
 
-// Dictionary check for 5-letter words.
-export async function isTurkishWord(w: string, expectedLen: number = 5): Promise<boolean> {
+/** 5 harfli kelimeler için sözlük kontrolü. */
+export async function isTurkishWord(w: string, expectedLen: number = WORD_LEN): Promise<boolean> {
   if (!isValidWord(w, expectedLen)) return false;
-  if (expectedLen !== 5) return true; // 6/7 harf için şekil kontrolü yeterli
+  if (expectedLen !== 5) return true; // 6/7 harf için yalnızca şekil kontrolü
   const { TR_WORDS_5 } = await import("./tr-words");
   return TR_WORDS_5.has(trUpper(w));
 }
 
-// Dynamic Wordle evaluation (5, 6 veya 7 harf desteği).
+/** Wordle değerlendirmesi (5, 6 veya 7 harf destekler). */
 export function evaluateGuess(guess: string, target: string): LetterResult[] {
-  // Girdileri kesin olarak Türkçe büyük harfe çeviriyoruz
-  const upperGuess = trUpper(guess);
-  const upperTarget = trUpper(target);
-
-  const g = letters(upperGuess);
-  const t = letters(upperTarget);
-  const len = t.length; // Dinamik uzunluk
+  const g = letters(trUpper(guess));
+  const t = letters(trUpper(target));
+  const len = t.length;
 
   const res: LetterResult[] = new Array(len).fill("absent");
   const remaining: Record<string, number> = {};
 
-  // 1. Aşama: Tam eşleşen (yeşil) harfler ve kalan harflerin sayımı
+  // 1. Aşama: tam eşleşmeler (yeşil) ve kalan harf sayımı
   for (let i = 0; i < len; i++) {
     if (g[i] === t[i]) {
       res[i] = "correct";
@@ -59,7 +57,7 @@ export function evaluateGuess(guess: string, target: string): LetterResult[] {
     }
   }
 
-  // 2. Aşama: Yanlış yerdeki (sarı) harfler
+  // 2. Aşama: yanlış yerdeki harfler (sarı)
   for (let i = 0; i < len; i++) {
     if (res[i] === "correct") continue;
     const c = g[i];
@@ -89,15 +87,4 @@ export function generateRoomCode(): string {
   let out = "";
   for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return out;
-}
-
-export function getPlayerId(): string {
-  if (typeof window === "undefined") return "";
-  const KEY = "wd_player_id";
-  let id = localStorage.getItem(KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
-  }
-  return id;
 }

@@ -10,9 +10,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
+import { BRAND, pageTitle, siteUrl } from "../config/brand";
 
 function NotFoundComponent() {
   return (
@@ -40,15 +40,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    // Hata, tarayıcı konsolunda ve sunucu loglarında görünür.
   }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Sayfa Yüklenemedi
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Sayfa Yüklenemedi</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Bir şeyler ters gitti. Yeniden denemeyi veya ana sayfaya dönmeyi deneyebilirsiniz.
         </p>
@@ -79,16 +77,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Kelime Düellosu • İki Kişilik Wordle" },
-      { name: "description", content: "Arkadaşlarınla sıra tabanlı Türkçe kelime düellosu. Bir oda kur, kodu paylaş ve tahmin savaşı başlasın." },
-      { property: "og:title", content: "Kelime Düellosu • İki Kişilik Wordle" },
-      { property: "og:description", content: "Arkadaşlarınla sıra tabanlı Türkçe kelime düellosu. Bir oda kur, kodu paylaş ve tahmin savaşı başlasın." },
+      { title: pageTitle("İki Kişilik Wordle") },
+      { name: "description", content: BRAND.description },
+      { property: "og:site_name", content: BRAND.name },
+      { property: "og:title", content: pageTitle("İki Kişilik Wordle") },
+      { property: "og:description", content: BRAND.description },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: siteUrl("/") },
+      { property: "og:locale", content: BRAND.locale },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Kelime Düellosu • İki Kişilik Wordle" },
-      { name: "twitter:description", content: "Arkadaşlarınla sıra tabanlı Türkçe kelime düellosu. Bir oda kur, kodu paylaş ve tahmin savaşı başlasın." },
-      { property: "og:image", content: "/logo.png" },
-      { name: "twitter:image", content: "/logo.png" },
+      { name: "twitter:title", content: pageTitle("İki Kişilik Wordle") },
+      { name: "twitter:description", content: BRAND.description },
+      { property: "og:image", content: siteUrl("/logo.png") },
+      { name: "twitter:image", content: siteUrl("/logo.png") },
+      { name: "theme-color", content: BRAND.themeColor },
       { name: "google-site-verification", content: "EdCzcMeQiIyHKMd6Gv5DXbKovAgplHXEzUQ43Is_vnk" },
     ],
     links: [
@@ -106,7 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { async: true, src: "https://www.googletagmanager.com/gtag/js?id=G-P6K40WRVGG" },
       {
         type: "text/javascript",
-        children: "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-P6K40WRVGG');",
+        children:
+          "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-P6K40WRVGG');",
       },
     ],
   }),
@@ -118,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang={BRAND.lang}>
       <head>
         <HeadContent />
       </head>

@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 
 export const Route = createFileRoute("/kullanim-sartlari")({
   head: () => ({
     meta: [
-      { title: "Kullanım Şartları • Kelime Düellosu" },
-      { name: "description", content: "Kelime Düellosu kullanım şartları ve hizmet koşulları." },
-      { property: "og:title", content: "Kullanım Şartları • Kelime Düellosu" },
-      { property: "og:description", content: "Kelime Düellosu kullanım şartları." },
+      { title: pageTitle("Kullanım Şartları") },
+      {
+        name: "description",
+        content: `${BRAND.name} kullanım şartları ve hizmet koşulları.`,
+      },
+      { property: "og:title", content: pageTitle("Kullanım Şartları") },
+      { property: "og:description", content: `${BRAND.name} kullanım şartları.` },
     ],
+    links: [canonicalLink("/kullanim-sartlari")],
   }),
   component: SartlarPage,
 });
@@ -21,7 +26,7 @@ function SartlarPage() {
       </p>
       <div className="mt-6 space-y-4 text-muted-foreground leading-relaxed">
         <p>
-          Kelime Düellosu'nu kullanarak aşağıdaki şartları kabul etmiş olursunuz.
+          {BRAND.name}'nu kullanarak aşağıdaki şartları kabul etmiş olursunuz.
         </p>
         <h2 className="text-xl font-semibold text-foreground mt-6">Kullanım</h2>
         <p>
@@ -31,7 +36,7 @@ function SartlarPage() {
         </p>
         <h2 className="text-xl font-semibold text-foreground mt-6">İçerik</h2>
         <p>
-          Oyun içindeki tüm görsel ve metin varlıkları Kelime Düellosu'na aittir. İzinsiz
+          Oyun içindeki tüm görsel ve metin varlıkları {BRAND.name}'na aittir. İzinsiz
           kopyalanamaz.
         </p>
         <h2 className="text-xl font-semibold text-foreground mt-6">Sorumluluk</h2>

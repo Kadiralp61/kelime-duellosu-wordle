@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kiral-oyun.lovable.app/sitemap.xml
+Sitemap: https://kiral-oyun.kelime-duellosu.workers.dev/sitemap.xml

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X, User } from "lucide-react";
+import { BRAND } from "@/config/brand";
 
 interface NavItem {
   to: string;
@@ -9,11 +10,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { to: "/", label: "Giriş" },
   { to: "/oyunlar", label: "Oyunlar" },
+  { to: "/daily", label: "Günlük" },
+  { to: "/liderlik", label: "Liderlik" },
   { to: "/nasil-oynanir", label: "Nasıl Oynanır" },
   { to: "/hakkimizda", label: "Hakkımızda" },
-  { to: "/iletisim", label: "İletişim" },
 ];
 
 export function SiteHeader() {
@@ -25,11 +26,11 @@ export function SiteHeader() {
         <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
           <img
             src="/logo.png"
-            alt="Kelime Düellosu logosu"
+            alt={`${BRAND.name} logosu`}
             className="h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"
           />
           <span className="text-sm sm:text-base font-semibold tracking-wide">
-            Kelime Düellosu
+            {BRAND.name}
           </span>
         </Link>
 

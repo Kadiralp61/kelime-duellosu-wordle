@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 
 export const Route = createFileRoute("/nasil-oynanir")({
   head: () => ({
     meta: [
-      { title: "Nasıl Oynanır • Kelime Düellosu" },
-      { name: "description", content: "Kelime Düellosu kuralları ve ipuçları. Türkçe Wordle'da yeşil, sarı ve gri harflerin anlamı." },
-      { property: "og:title", content: "Nasıl Oynanır • Kelime Düellosu" },
-      { property: "og:description", content: "Kelime Düellosu kuralları, ipuçları ve rehberler." },
+      { title: pageTitle("Nasıl Oynanır") },
+      {
+        name: "description",
+        content: `${BRAND.name} kuralları ve ipuçları. Türkçe Wordle'da yeşil, sarı ve gri harflerin anlamı.`,
+      },
+      { property: "og:title", content: pageTitle("Nasıl Oynanır") },
+      { property: "og:description", content: `${BRAND.name} kuralları, ipuçları ve rehberler.` },
     ],
+    links: [canonicalLink("/nasil-oynanir")],
   }),
   component: NasilOynanirPage,
 });
@@ -17,7 +22,7 @@ function NasilOynanirPage() {
     <main className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl sm:text-4xl font-bold">Nasıl Oynanır</h1>
       <p className="mt-3 text-muted-foreground">
-        Kelime Düellosu, klasik Wordle'ın Türkçe ve sıra tabanlı bir yorumudur.
+        {BRAND.name}, klasik Wordle'ın Türkçe ve sıra tabanlı bir yorumudur.
       </p>
 
       <section className="mt-8 space-y-4 text-sm sm:text-base leading-relaxed">

@@ -1,354 +1,380 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { TablesUpdate } from "@/integrations/supabase/types";
 import {
-  MAX_GUESSES,
-  WORD_LEN,
   evaluateGuess,
-  isAllCorrect,
   isTurkishWord,
   isValidWord,
   serializeResult,
   trUpper,
 } from "./game";
+import type { Tables } from "@/integrations/supabase/types";
 
 const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 function genCode(): string {
   let out = "";
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 5; i++) {
     out += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  }
   return out;
 }
 
-const playerIdSchema = z.string().uuid();
-const nameSchema = z.string().trim().min(1).max(40);
-const codeSchema = z.string().trim().min(4).max(12);
-const roomIdSchema = z.string().uuid();
-const wordSchema = z.string().trim();
-const optionalPlayerIdSchema = playerIdSchema.optional();
+const KNOWN_ERROR_CODES = [
+  "AUTH_REQUIRED",
+  "RATE_LIMITED",
+  "ROOM_NOT_FOUND",
+  "ROOM_FULL",
+  "NOT_MEMBER",
+  "WORD_PHASE_OVER",
+  "WORD_ALREADY_SET",
+  "GAME_NOT_ACTIVE",
+  "GAME_NOT_FINISHED",
+  "NOT_YOUR_TURN",
+  "TURN_EXPIRED",
+  "NO_GUESSES_LEFT",
+  "OPPONENT_WORD_MISSING",
+  "OPPONENT_LEFT",
+  "ROOM_CREATE_FAILED",
+  "UNKNOWN",
+] as const;
 
+const KNOWN = new Set<string>(KNOWN_ERROR_CODES);
 
-async function admin() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
+/** Supabase hata mesajından bilinen hata kodunu çıkarır. */
+function canonical(error: { message?: string; details?: string | null } | null): string {
+  const raw = `${error?.message ?? ""} ${error?.details ?? ""}`;
+  for (const code of KNOWN_ERROR_CODES) {
+    if (raw.includes(code)) return code;
+  }
+  return "UNKNOWN";
 }
 
+async function server() {
+  const [{ supabaseAdmin }, { requireAuthUser, getAuthUser }, { rateLimit }] = await Promise.all([
+    import("@/integrations/supabase/client.server"),
+    import("@/integrations/supabase/auth.server"),
+    import("@/lib/rate-limit.server"),
+  ]);
+  return { sb: supabaseAdmin, requireAuthUser, getAuthUser, rateLimit };
+}
+
+type RoomRow = Tables<"rooms">;
+
+export type RoomStatus = "waiting" | "setting" | "playing" | "finished" | "abandoned";
+
+export type RoomView = {
+  id: string;
+  code: string;
+  status: RoomStatus;
+  player1_name: string | null;
+  player2_name: string | null;
+  player1_word_set: boolean;
+  player2_word_set: boolean;
+  turn: number;
+  winner: string | null;
+  rematch_p1: boolean;
+  rematch_p2: boolean;
+  turn_deadline: string | null;
+  match_no: number;
+  closed_reason: string | null;
+  created_at: string;
+};
+
+export type GuessView = {
+  id: string;
+  player_num: number;
+  guess_no: number;
+  guess: string;
+  result: string;
+  created_at: string;
+};
+
+export type RoomState = {
+  room: RoomView | null;
+  me: 1 | 2 | 0;
+  guesses: GuessView[];
+  revealed: { player1_word: string | null; player2_word: string | null } | null;
+  requiresAuth: boolean;
+  serverNow: string;
+};
+
+function toRoomView(room: RoomRow): RoomView {
+  return {
+    id: room.id,
+    code: room.code,
+    status: room.status as RoomStatus,
+    player1_name: room.player1_name,
+    player2_name: room.player2_name,
+    player1_word_set: room.player1_word_set,
+    player2_word_set: room.player2_word_set,
+    turn: room.turn,
+    winner: room.winner,
+    rematch_p1: room.rematch_p1,
+    rematch_p2: room.rematch_p2,
+    turn_deadline: room.turn_deadline,
+    match_no: room.match_no,
+    closed_reason: room.closed_reason,
+    created_at: room.created_at,
+  };
+}
+
+async function resolveDisplayName(
+  sb: Awaited<ReturnType<typeof server>>["sb"],
+  user: { id: string; displayName: string },
+): Promise<string> {
+  const { data } = await sb
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+  const name = (data?.display_name ?? user.displayName ?? "").trim().slice(0, 32);
+  return name || "Oyuncu";
+}
+
+const roomIdSchema = z.string().uuid();
+const wordSchema = z.string().trim().min(1).max(8);
+const codeSchema = z
+  .string()
+  .trim()
+  .min(4)
+  .max(12)
+  .transform((value) => trUpper(value));
+
 export const createRoom = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z.object({ playerId: playerIdSchema, name: nameSchema }).parse(d),
-  )
-  .handler(async ({ data }) => {
-    const sb = await admin();
-    
-    for (let attempt = 0; attempt < 6; attempt++) {
+  .inputValidator((d) => z.object({}).parse(d ?? {}))
+  .handler(async () => {
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:create:${user.id}`, 5, 10 * 60_000);
+
+    const name = await resolveDisplayName(sb, user);
+
+    for (let attempt = 0; attempt < 8; attempt++) {
       const code = genCode();
-      const { data: room, error } = await sb
-        .from("rooms")
-        .insert({
-          code,
-          status: "waiting",
-          player1_id: data.playerId,
-          player1_name: data.name,
-        })
-        .select("id, code")
-        .maybeSingle();
+      const { data, error } = await sb.rpc("create_room", {
+        p_code: code,
+        p_player_id: user.id,
+        p_name: name,
+      });
 
-      if (error) {
-        // GERÇEK HATAYI KONSOLA BASTIRIYORUZ:
-        console.error(`Oda oluşturma denemesi ${attempt + 1} başarısız:`, error);
+      if (!error && data?.[0]) {
+        return { code: data[0].room_code };
       }
 
-      if (!error && room) {
-        await sb.from("room_secrets").insert({ room_id: room.id });
-        return { code: room.code };
-      }
+      const message = error?.message ?? "";
+      if (message.includes("duplicate") || message.includes("unique")) continue;
+      throw new Error(canonical(error));
     }
-    throw new Error("Oda oluşturulamadı");
+
+    throw new Error("ROOM_CREATE_FAILED");
   });
 
 export const joinRoom = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z
-      .object({ code: codeSchema, playerId: playerIdSchema, name: nameSchema })
-      .parse(d),
-  )
+  .inputValidator((d) => z.object({ code: codeSchema }).parse(d))
   .handler(async ({ data }) => {
-    const sb = await admin();
-    const code = trUpper(data.code);
-    const { data: room } = await sb
-      .from("rooms")
-      .select("*")
-      .eq("code", code)
-      .maybeSingle();
-    if (!room) throw new Error("Oda bulunamadı");
-    if (room.player1_id === data.playerId || room.player2_id === data.playerId) {
-      return { code };
-    }
-    if (room.player2_id) throw new Error("Oda dolu");
-    const { error } = await sb
-      .from("rooms")
-      .update({
-        player2_id: data.playerId,
-        player2_name: data.name,
-        status: "setting",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", room.id)
-      .is("player2_id", null);
-    if (error) throw new Error("Katılınamadı");
-    return { code };
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:join:${user.id}`, 20, 10 * 60_000);
+
+    const name = await resolveDisplayName(sb, user);
+    const { data: rows, error } = await sb.rpc("join_room", {
+      p_code: data.code,
+      p_player_id: user.id,
+      p_name: name,
+    });
+
+    if (error) throw new Error(canonical(error));
+    const row = rows?.[0];
+    if (!row) throw new Error("ROOM_NOT_FOUND");
+    return { code: row.room_code };
   });
 
 export const submitWord = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z
-      .object({
-        roomId: roomIdSchema,
-        playerId: playerIdSchema,
-        word: wordSchema,
-      })
-      .parse(d),
-  )
+  .inputValidator((d) => z.object({ roomId: roomIdSchema, word: wordSchema }).parse(d))
   .handler(async ({ data }) => {
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:word:${user.id}`, 15, 60_000);
+
     const word = trUpper(data.word);
-    if (!isValidWord(word)) throw new Error("Geçersiz kelime");
-    if (!(await isTurkishWord(word)))
-      throw new Error("Bu kelime Türkçe sözlükte yok");
-    const sb = await admin();
-    const { data: room } = await sb
-      .from("rooms")
-      .select("id, status, player1_id, player2_id, player1_word_set, player2_word_set")
-      .eq("id", data.roomId)
-      .maybeSingle();
-    if (!room) throw new Error("Oda yok");
-    if (room.status !== "setting" && room.status !== "waiting")
-      throw new Error("Kelime seçim aşaması bitti");
-    const meNum =
-      room.player1_id === data.playerId
-        ? 1
-        : room.player2_id === data.playerId
-        ? 2
-        : 0;
-    if (meNum === 0) throw new Error("Bu odada oyuncu değilsin");
+    if (!isValidWord(word)) throw new Error("INVALID_WORD");
+    if (!(await isTurkishWord(word))) throw new Error("NOT_IN_DICTIONARY");
 
-    const secretPatch =
-      meNum === 1 ? { player1_word: word } : { player2_word: word };
-    const { error: secErr } = await sb
-      .from("room_secrets")
-      .upsert({ room_id: room.id, ...secretPatch, updated_at: new Date().toISOString() });
-    if (secErr) throw new Error("Kaydedilemedi");
-
-    const flagsPatch: TablesUpdate<"rooms"> = {
-      updated_at: new Date().toISOString(),
-    };
-    if (meNum === 1) flagsPatch.player1_word_set = true;
-    else flagsPatch.player2_word_set = true;
-    const otherSet =
-      meNum === 1 ? room.player2_word_set : room.player1_word_set;
-    if (otherSet) {
-      flagsPatch.status = "playing";
-      flagsPatch.turn = 1;
-    }
-    await sb.from("rooms").update(flagsPatch).eq("id", room.id);
-    return { ok: true };
+    const { error } = await sb.rpc("submit_word", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+      p_word: word,
+    });
+    if (error) throw new Error(canonical(error));
+    return { ok: true as const };
   });
 
 export const submitGuess = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z
-      .object({
-        roomId: roomIdSchema,
-        playerId: playerIdSchema,
-        guess: wordSchema,
-      })
-      .parse(d),
-  )
+  .inputValidator((d) => z.object({ roomId: roomIdSchema, guess: wordSchema }).parse(d))
   .handler(async ({ data }) => {
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:guess:${user.id}`, 40, 60_000);
+
     const guess = trUpper(data.guess);
-    if (!isValidWord(guess)) throw new Error("Geçersiz tahmin");
-    if (!(await isTurkishWord(guess)))
-      throw new Error("Bu kelime Türkçe sözlükte yok");
-    const sb = await admin();
+    if (!isValidWord(guess)) throw new Error("INVALID_WORD");
+    if (!(await isTurkishWord(guess))) throw new Error("NOT_IN_DICTIONARY");
 
-    const { data: room } = await sb
-      .from("rooms")
-      .select("id, status, player1_id, player2_id, turn")
-      .eq("id", data.roomId)
-      .maybeSingle();
-    if (!room) throw new Error("Oda yok");
-    if (room.status !== "playing") throw new Error("Oyun aktif değil");
-    const meNum =
-      room.player1_id === data.playerId
-        ? 1
-        : room.player2_id === data.playerId
-        ? 2
-        : 0;
-    if (meNum === 0) throw new Error("Bu odada oyuncu değilsin");
-    if (room.turn !== meNum) throw new Error("Sıra sende değil");
-
-    const { data: sec } = await sb
-      .from("room_secrets")
-      .select("player1_word, player2_word")
-      .eq("room_id", room.id)
-      .maybeSingle();
-    if (!sec) throw new Error("Kelimeler yok");
-    const target = meNum === 1 ? sec.player2_word : sec.player1_word;
-    if (!target) throw new Error("Rakip kelimeyi seçmedi");
-
-    // Count existing guesses per player
-    const { data: allGuesses } = await sb
-      .from("guesses")
-      .select("player_num")
-      .eq("room_id", room.id);
-    const myCount = (allGuesses ?? []).filter((g) => g.player_num === meNum).length;
-    const oppNum = meNum === 1 ? 2 : 1;
-    const oppCount = (allGuesses ?? []).filter((g) => g.player_num === oppNum).length;
-    if (myCount >= MAX_GUESSES) throw new Error("Hakkın kalmadı");
-    if (guess.length !== WORD_LEN * 1) {
-      // sanity
-    }
-
-    const result = evaluateGuess(guess, target);
-    const won = isAllCorrect(result);
-
-    const { error: insErr } = await sb.from("guesses").insert({
-      room_id: room.id,
-      player_num: meNum,
-      guess,
-      result: serializeResult(result),
+    // Hedef kelimeyi yalnızca sunucu tarafında al; istemciye gönderme.
+    const { data: beginRows, error: beginError } = await sb.rpc("begin_guess", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+      p_guess: guess,
     });
-    if (insErr) throw new Error("Tahmin kaydedilemedi");
+    if (beginError) throw new Error(canonical(beginError));
 
-    const patch: TablesUpdate<"rooms"> = { updated_at: new Date().toISOString() };
-    const myCountAfter = myCount + 1;
-    if (won) {
-      patch.status = "finished";
-      patch.winner = String(meNum);
-    } else if (myCountAfter >= MAX_GUESSES && oppCount >= MAX_GUESSES) {
-      patch.status = "finished";
-      patch.winner = "draw";
-    } else if (oppCount < MAX_GUESSES) {
-      patch.turn = oppNum;
-    }
-    await sb.from("rooms").update(patch).eq("id", room.id);
-    return { ok: true };
-  });
+    const begin = beginRows?.[0];
+    if (!begin) throw new Error("GAME_NOT_ACTIVE");
 
-export const restartRoom = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z.object({ roomId: roomIdSchema, playerId: playerIdSchema }).parse(d),
-  )
-  .handler(async ({ data }) => {
-    const sb = await admin();
-    const { data: room } = await sb
-      .from("rooms")
-      .select("id, player1_id, player2_id, status")
-      .eq("id", data.roomId)
-      .maybeSingle();
-    if (!room) throw new Error("Oda yok");
-    if (room.player1_id !== data.playerId && room.player2_id !== data.playerId)
-      throw new Error("Bu odada oyuncu değilsin");
-    if (room.status !== "finished") throw new Error("Oyun bitmedi");
+    const result = serializeResult(evaluateGuess(guess, begin.target_word));
 
-    await sb.from("guesses").delete().eq("room_id", room.id);
-    await sb
-      .from("room_secrets")
-      .update({ player1_word: null, player2_word: null, updated_at: new Date().toISOString() })
-      .eq("room_id", room.id);
-    await sb
-      .from("rooms")
-      .update({
-        status: "setting",
-        player1_word_set: false,
-        player2_word_set: false,
-        turn: 1,
-        winner: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", room.id);
-    return { ok: true };
-  });
+    const { data: commitRows, error: commitError } = await sb.rpc("commit_guess", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+      p_guess: guess,
+      p_result: result,
+    });
+    if (commitError) throw new Error(canonical(commitError));
 
-// Reveal the secret words — only when the game is finished.
-export const getRevealedWords = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ roomId: roomIdSchema }).parse(d))
-  .handler(async ({ data }) => {
-    const sb = await admin();
-    const { data: room } = await sb
-      .from("rooms")
-      .select("status")
-      .eq("id", data.roomId)
-      .maybeSingle();
-    if (!room || room.status !== "finished") {
-      return { player1_word: null, player2_word: null };
-    }
-    const { data: sec } = await sb
-      .from("room_secrets")
-      .select("player1_word, player2_word")
-      .eq("room_id", data.roomId)
-      .maybeSingle();
+    const commit = commitRows?.[0];
     return {
-      player1_word: sec?.player1_word ?? null,
-      player2_word: sec?.player2_word ?? null,
+      result,
+      correct: result === "GGGGG",
+      status: commit?.status ?? "playing",
+      winner: commit?.winner ?? null,
+      turn: commit?.turn ?? 1,
+      guessNo: begin.guess_no,
     };
   });
 
-// Fetch the current room + guesses for a given code. Only members of the room
-// receive full player details and guess history; a non-member requesting a full
-// room gets a minimal "full" marker so they can render the "room is full" screen.
-// This replaces direct client SELECTs against `rooms`/`guesses`.
-export const getRoomState = createServerFn({ method: "GET" })
-  .inputValidator((d) =>
-    z.object({ code: codeSchema, playerId: optionalPlayerIdSchema }).parse(d),
-  )
+export const claimTimeout = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ roomId: roomIdSchema }).parse(d))
   .handler(async ({ data }) => {
-    const sb = await admin();
-    const code = trUpper(data.code);
+    const { sb, requireAuthUser } = await server();
+    const user = await requireAuthUser();
+
+    const { data: rows, error } = await sb.rpc("claim_timeout", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+    });
+    if (error) throw new Error(canonical(error));
+
+    const row = rows?.[0];
+    return { turn: row?.turn ?? 1, turnDeadline: row?.turn_deadline ?? null };
+  });
+
+export const leaveRoom = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ roomId: roomIdSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:leave:${user.id}`, 20, 60_000);
+
+    const { error } = await sb.rpc("leave_room", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+    });
+    if (error) throw new Error(canonical(error));
+    return { ok: true as const };
+  });
+
+export const requestRematch = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ roomId: roomIdSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { sb, requireAuthUser, rateLimit } = await server();
+    const user = await requireAuthUser();
+    rateLimit(`room:rematch:${user.id}`, 20, 60_000);
+
+    const { data: rows, error } = await sb.rpc("request_rematch", {
+      p_room_id: data.roomId,
+      p_player_id: user.id,
+    });
+    if (error) throw new Error(canonical(error));
+    return { reset: rows?.[0]?.reset ?? false };
+  });
+
+/**
+ * Oda durumunu ve tahmin geçmişini döndürür.
+ * - Üye olmayan / giriş yapmamış kullanıcıya gizli veri verilmez.
+ * - Gizli kelimeler yalnızca oyun bittiğinde ve yalnızca oyunculara açılır.
+ */
+export const getRoomState = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ code: codeSchema }).parse(d))
+  .handler(async ({ data }): Promise<RoomState> => {
+    const { sb, getAuthUser } = await server();
+    const serverNow = new Date().toISOString();
+
     const { data: room } = await sb
       .from("rooms")
-      .select(
-        "id, code, status, player1_id, player2_id, player1_name, player2_name, player1_word_set, player2_word_set, turn, winner",
-      )
-      .eq("code", code)
+      .select("*")
+      .eq("code", data.code)
       .maybeSingle();
-    if (!room) return { room: null, guesses: [], full: false };
 
-    const isMember =
-      !!data.playerId &&
-      (room.player1_id === data.playerId || room.player2_id === data.playerId);
-    const openForJoin = !room.player2_id;
+    if (!room) {
+      return { room: null, me: 0, guesses: [], revealed: null, requiresAuth: false, serverNow };
+    }
 
-    if (!isMember && !openForJoin) {
-      // Non-member asking about a full room: reveal only that it's full.
+    const user = await getAuthUser();
+    const me: 1 | 2 | 0 = !user
+      ? 0
+      : room.player1_id === user.id
+        ? 1
+        : room.player2_id === user.id
+          ? 2
+          : 0;
+
+    if (!user) {
       return {
-        room: {
-          id: room.id,
-          code: room.code,
-          status: room.status,
-          player1_id: room.player1_id,
-          player2_id: room.player2_id,
-          player1_name: null,
-          player2_name: null,
-          player1_word_set: room.player1_word_set,
-          player2_word_set: room.player2_word_set,
-          turn: room.turn,
-          winner: room.winner,
-        },
+        room: toRoomView(room),
+        me: 0,
         guesses: [],
-        full: true,
+        revealed: null,
+        requiresAuth: true,
+        serverNow,
       };
     }
 
-    if (!isMember) {
-      // Waiting room joiner: don't expose guesses.
-      return { room, guesses: [], full: false };
+    if (me === 0) {
+      return {
+        room: toRoomView(room),
+        me: 0,
+        guesses: [],
+        revealed: null,
+        requiresAuth: false,
+        serverNow,
+      };
     }
 
-    const { data: gs } = await sb
+    const { data: guesses } = await sb
       .from("guesses")
-      .select("id, room_id, player_num, guess, result, created_at")
+      .select("id, player_num, guess_no, guess, result, created_at")
       .eq("room_id", room.id)
       .order("created_at", { ascending: true });
-    return { room, guesses: gs ?? [], full: false };
-  });
 
+    let revealed: RoomState["revealed"] = null;
+    if (room.status === "finished") {
+      const { data: secret } = await sb
+        .from("room_secrets")
+        .select("player1_word, player2_word")
+        .eq("room_id", room.id)
+        .maybeSingle();
+      revealed = {
+        player1_word: secret?.player1_word ?? null,
+        player2_word: secret?.player2_word ?? null,
+      };
+    }
+
+    return {
+      room: toRoomView(room),
+      me,
+      guesses: guesses ?? [],
+      revealed,
+      requiresAuth: false,
+      serverNow,
+    };
+  });
