@@ -39,6 +39,7 @@ export const createRoom = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const sb = await admin();
+    
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = genCode();
       const { data: room, error } = await sb
@@ -51,6 +52,12 @@ export const createRoom = createServerFn({ method: "POST" })
         })
         .select("id, code")
         .maybeSingle();
+
+      if (error) {
+        // GERÇEK HATAYI KONSOLA BASTIRIYORUZ:
+        console.error(`Oda oluşturma denemesi ${attempt + 1} başarısız:`, error);
+      }
+
       if (!error && room) {
         await sb.from("room_secrets").insert({ room_id: room.id });
         return { code: room.code };
