@@ -6,7 +6,7 @@
  * çift tıklamaları engeller. Kritik işlemler ayrıca veritabanında atomik
  * olarak doğrulanır.
  */
-type Bucket = { hits: number[]; };
+type Bucket = { hits: number[] };
 
 const buckets = new Map<string, Bucket>();
 const MAX_BUCKETS = 5000;

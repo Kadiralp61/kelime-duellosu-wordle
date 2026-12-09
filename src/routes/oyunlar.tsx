@@ -10,7 +10,10 @@ export const Route = createFileRoute("/oyunlar")({
         content: `${BRAND.name} içindeki tüm oyun modlarını keşfet: tek kişilik ve iki kişilik Türkçe Wordle.`,
       },
       { property: "og:title", content: pageTitle("Oyunlar") },
-      { property: "og:description", content: "Tek kişilik ve iki kişilik Türkçe kelime oyunlarını keşfet." },
+      {
+        property: "og:description",
+        content: "Tek kişilik ve iki kişilik Türkçe kelime oyunlarını keşfet.",
+      },
     ],
     links: [canonicalLink("/oyunlar")],
   }),
@@ -26,10 +29,7 @@ function OyunlarPage() {
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <Link
-          to="/"
-          className="card-soft p-6 hover:opacity-90 transition block"
-        >
+        <Link to="/" className="card-soft p-6 hover:opacity-90 transition block">
           <div className="text-2xl mb-2">🤝</div>
           <h2 className="text-xl font-semibold">İki Kişilik Düello</h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -37,10 +37,7 @@ function OyunlarPage() {
           </p>
         </Link>
 
-        <Link
-          to="/solo"
-          className="card-soft p-6 hover:opacity-90 transition block"
-        >
+        <Link to="/solo" className="card-soft p-6 hover:opacity-90 transition block">
           <div className="text-2xl mb-2">🎯</div>
           <h2 className="text-xl font-semibold">Tek Kişilik Mod</h2>
           <p className="mt-2 text-sm text-muted-foreground">

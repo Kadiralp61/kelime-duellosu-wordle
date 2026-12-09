@@ -35,16 +35,25 @@ function NasilOynanirPage() {
         <div className="card-soft p-5">
           <h2 className="text-xl font-semibold">2. Renkleri oku</h2>
           <ul className="mt-2 space-y-2 text-muted-foreground">
-            <li><span className="inline-block px-2 py-0.5 rounded tile-correct">Yeşil</span> — Harf doğru ve doğru yerde.</li>
-            <li><span className="inline-block px-2 py-0.5 rounded tile-present">Sarı</span> — Harf kelimede var ama başka yerde.</li>
-            <li><span className="inline-block px-2 py-0.5 rounded tile-absent">Gri</span> — Harf kelimede yok.</li>
+            <li>
+              <span className="inline-block px-2 py-0.5 rounded tile-correct">Yeşil</span> — Harf
+              doğru ve doğru yerde.
+            </li>
+            <li>
+              <span className="inline-block px-2 py-0.5 rounded tile-present">Sarı</span> — Harf
+              kelimede var ama başka yerde.
+            </li>
+            <li>
+              <span className="inline-block px-2 py-0.5 rounded tile-absent">Gri</span> — Harf
+              kelimede yok.
+            </li>
           </ul>
         </div>
         <div className="card-soft p-5">
           <h2 className="text-xl font-semibold">3. Zorluk seç</h2>
           <p className="mt-2 text-muted-foreground">
-            Tek kişilik modda Kolay, Orta ve Zor seviyeler arasından seçim yap. Seviye
-            arttıkça kelimeler daha nadir ve zorlayıcı olur.
+            Tek kişilik modda Kolay, Orta ve Zor seviyeler arasından seçim yap. Seviye arttıkça
+            kelimeler daha nadir ve zorlayıcı olur.
           </p>
         </div>
         <div className="card-soft p-5">

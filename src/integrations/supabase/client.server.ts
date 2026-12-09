@@ -1,10 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
-import {
-  isOpaqueSupabaseKey,
-  supabaseSecretKey,
-  supabaseUrl,
-} from "@/lib/env.server";
+import { isOpaqueSupabaseKey, supabaseSecretKey, supabaseUrl } from "@/lib/env.server";
 
 /**
  * Service-role Supabase istemcisi. RLS'i atlar; YALNIZCA sunucu tarafında

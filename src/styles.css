@@ -1,6 +1,5 @@
-@import "tailwindcss" ;
+@import "tailwindcss";
 @source "../src";
-
 
 @custom-variant dark (&:is(.dark *));
 
@@ -38,7 +37,7 @@
   /* Dark Wordle-inspired, with a warm romantic accent */
   --background: oklch(0.16 0.01 300);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.20 0.012 300);
+  --card: oklch(0.2 0.012 300);
   --card-foreground: oklch(0.98 0 0);
   --primary: oklch(0.72 0.17 5);
   --primary-foreground: oklch(0.15 0 0);
@@ -54,22 +53,27 @@
   --ring: oklch(0.72 0.17 5);
 
   /* Classic Wordle tile colors — hex for maximum mobile browser compatibility */
-  --correct: #538d4e;   /* green */
-  --present: #b59f3b;   /* amber/yellow */
-  --absent:  #3a3a3c;   /* dark grey */
+  --correct: #538d4e; /* green */
+  --present: #b59f3b; /* amber/yellow */
+  --absent: #3a3a3c; /* dark grey */
   --tile-empty-border: #565758;
   --key-bg: #818384;
   --key-fg: #ffffff;
 
-  --gradient-romantic: radial-gradient(1200px 600px at 50% -10%,
-    oklch(0.28 0.06 340 / 0.55), transparent 60%),
+  --gradient-romantic:
+    radial-gradient(1200px 600px at 50% -10%, oklch(0.28 0.06 340 / 0.55), transparent 60%),
     linear-gradient(180deg, oklch(0.14 0.01 300) 0%, oklch(0.12 0.01 300) 100%);
   --shadow-soft: 0 30px 80px -30px oklch(0 0 0 / 0.6);
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html, body { height: 100%; }
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body {
+    height: 100%;
+  }
   body {
     font-family: var(--font-sans);
     background: var(--gradient-romantic);
@@ -77,7 +81,12 @@
     color: var(--color-foreground);
     min-height: 100vh;
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
 }
 
 /* Tile flip animation like Wordle */
@@ -96,7 +105,9 @@
   background: transparent;
   color: var(--color-foreground);
   transform-style: preserve-3d;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
   @media (max-width: 640px) {
     width: 2.75rem;
     height: 2.75rem;
@@ -144,8 +155,13 @@
   border: none;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.08s ease, background 0.2s ease, color 0.2s ease;
-  &:active { transform: scale(0.94); }
+  transition:
+    transform 0.08s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+  &:active {
+    transform: scale(0.94);
+  }
   @media (max-width: 640px) {
     min-width: 0;
     flex: 1 1 0;
@@ -154,10 +170,18 @@
     font-size: 0.8rem;
   }
 }
-.key-correct { background: var(--color-correct) !important; color: white !important; }
-.key-present { background: var(--color-present) !important; color: white !important; }
-.key-absent  { background: var(--color-absent)  !important; color: oklch(0.85 0 0) !important; }
-
+.key-correct {
+  background: var(--color-correct) !important;
+  color: white !important;
+}
+.key-present {
+  background: var(--color-present) !important;
+  color: white !important;
+}
+.key-absent {
+  background: var(--color-absent) !important;
+  color: oklch(0.85 0 0) !important;
+}
 
 @utility card-soft {
   background: var(--color-card);
@@ -167,18 +191,42 @@
 }
 
 @keyframes flip {
-  0%   { transform: rotateX(0);   }
-  45%  { transform: rotateX(90deg); background: transparent; color: var(--color-foreground); }
-  55%  { transform: rotateX(90deg); }
-  100% { transform: rotateX(0);   }
+  0% {
+    transform: rotateX(0);
+  }
+  45% {
+    transform: rotateX(90deg);
+    background: transparent;
+    color: var(--color-foreground);
+  }
+  55% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0);
+  }
 }
 @keyframes pop {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(1.06); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @keyframes float-heart {
-  0%   { transform: translateY(0) rotate(0);   opacity: 0; }
-  20%  { opacity: 1; }
-  100% { transform: translateY(-80px) rotate(15deg); opacity: 0; }
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px) rotate(15deg);
+    opacity: 0;
+  }
 }

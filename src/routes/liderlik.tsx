@@ -70,7 +70,9 @@ function LeaderboardPage() {
           <button
             onClick={() => setTab("duel")}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              tab === "duel" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+              tab === "duel"
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Düello
@@ -78,7 +80,9 @@ function LeaderboardPage() {
           <button
             onClick={() => setTab("daily")}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              tab === "daily" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+              tab === "daily"
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Günlük
@@ -119,7 +123,9 @@ function LeaderboardPage() {
                       </div>
                     </td>
                     <td className="px-3 py-3 text-right">{row.games}</td>
-                    <td className="px-3 py-3 text-right font-semibold text-emerald-400">{row.wins}</td>
+                    <td className="px-3 py-3 text-right font-semibold text-emerald-400">
+                      {row.wins}
+                    </td>
                     <td className="px-3 py-3 text-right">%{row.win_rate}</td>
                   </tr>
                 ))}

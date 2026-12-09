@@ -38,10 +38,17 @@ export function errorCode(error: unknown): string | null {
 }
 
 /** Hata nesnesini kullanıcıya gösterilecek Türkçe metne çevirir. */
-export function describeError(error: unknown, fallback = "Bir şeyler ters gitti. Tekrar dene."): string {
+export function describeError(
+  error: unknown,
+  fallback = "Bir şeyler ters gitti. Tekrar dene.",
+): string {
   const code = errorCode(error);
   if (code) return ROOM_ERRORS[code];
-  if (error instanceof Error && error.message && !/unhandled|HTTPError|fetch/i.test(error.message)) {
+  if (
+    error instanceof Error &&
+    error.message &&
+    !/unhandled|HTTPError|fetch/i.test(error.message)
+  ) {
     return error.message;
   }
   return fallback;
@@ -53,7 +60,10 @@ const AUTH_ERROR_PATTERNS: Array<[RegExp, string]> = [
   [/user already registered/i, "Bu e-posta ile bir hesap zaten var. Giriş yapmayı dene."],
   [/password should be at least/i, "Şifre en az 6 karakter olmalı."],
   [/unable to validate email|invalid email/i, "Geçerli bir e-posta adresi gir."],
-  [/rate limit|too many requests|over_email_send_rate_limit/i, "Çok fazla deneme yapıldı. Biraz sonra tekrar dene."],
+  [
+    /rate limit|too many requests|over_email_send_rate_limit/i,
+    "Çok fazla deneme yapıldı. Biraz sonra tekrar dene.",
+  ],
   [/signups not allowed|signup is disabled/i, "Yeni kayıtlar şu anda kapalı."],
 ];
 

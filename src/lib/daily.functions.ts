@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { MAX_GUESSES, evaluateGuess, isTurkishWord, isValidWord, serializeResult, trUpper } from "./game";
+import {
+  MAX_GUESSES,
+  evaluateGuess,
+  isTurkishWord,
+  isValidWord,
+  serializeResult,
+  trUpper,
+} from "./game";
 import { computeDailyStats, todayInIstanbul, type DailyStats } from "./daily";
 import { pickDailyTarget } from "./daily-words";
 

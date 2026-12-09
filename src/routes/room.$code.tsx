@@ -147,7 +147,9 @@ function RoomPage() {
       <main className="min-h-screen flex items-center justify-center p-4">
         <div className="card-soft p-8 text-center max-w-sm">
           <h1 className="text-xl font-bold">Oda bulunamadı</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Kodu kontrol et ya da yeni bir oda kur.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Kodu kontrol et ya da yeni bir oda kur.
+          </p>
           <Link to="/" className="mt-5 inline-block text-primary underline">
             Ana sayfaya dön
           </Link>
@@ -160,9 +162,7 @@ function RoomPage() {
   const me = state.me;
 
   if (state.requiresAuth) {
-    return (
-      <AuthGate code={code} />
-    );
+    return <AuthGate code={code} />;
   }
 
   if (me === 0) {
@@ -213,10 +213,7 @@ function RoomPage() {
   return (
     <main className="min-h-screen px-4 py-8 pt-20 sm:pt-24">
       <header className="max-w-5xl mx-auto flex items-center justify-between mb-6">
-        <button
-          onClick={exitRoom}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
+        <button onClick={exitRoom} className="text-sm text-muted-foreground hover:text-foreground">
           ← Çık
         </button>
         <div className="text-center">
@@ -232,12 +229,8 @@ function RoomPage() {
         <div className="w-10" />
       </header>
 
-      {room.status === "waiting" && (
-        <WaitingView room={room} shareUrl={shareUrl} me={me} />
-      )}
-      {room.status === "setting" && (
-        <SettingView room={room} me={me} onRefresh={refresh} />
-      )}
+      {room.status === "waiting" && <WaitingView room={room} shareUrl={shareUrl} me={me} />}
+      {room.status === "setting" && <SettingView room={room} me={me} onRefresh={refresh} />}
       {(room.status === "playing" || room.status === "finished") && (
         <PlayView
           room={room}
@@ -314,8 +307,7 @@ function SettingView({
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const mySubmitted =
-    me === 1 ? room.player1_word_set : me === 2 ? room.player2_word_set : false;
+  const mySubmitted = me === 1 ? room.player1_word_set : me === 2 ? room.player2_word_set : false;
   const theirSubmitted =
     me === 1 ? room.player2_word_set : me === 2 ? room.player1_word_set : false;
 
@@ -488,7 +480,7 @@ function PlayView({
     return state;
   }, [myGuesses]);
 
-  const oppName = me === 1 ? room.player2_name ?? "Rakip" : room.player1_name ?? "Rakip";
+  const oppName = me === 1 ? (room.player2_name ?? "Rakip") : (room.player1_name ?? "Rakip");
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -587,9 +579,7 @@ function StatusBanner({ room, me }: { room: RoomView; me: 1 | 2 }) {
     const winNum = Number(room.winner);
     const iWon = winNum === me;
     const name = winNum === 1 ? room.player1_name : room.player2_name;
-    return (
-      <h2 className="text-2xl font-bold">{iWon ? "Kazandın 🏆" : `${name} kazandı`}</h2>
-    );
+    return <h2 className="text-2xl font-bold">{iWon ? "Kazandın 🏆" : `${name} kazandı`}</h2>;
   }
   if (room.closed_reason === "left") {
     return <h2 className="text-lg text-muted-foreground">Rakip odadan ayrıldı</h2>;
@@ -782,7 +772,9 @@ function EndCard({
       </div>
 
       {opponentLeft && (
-        <p className="mt-4 text-sm text-destructive">Rakip odadan ayrıldı, yeni maç başlatılamaz.</p>
+        <p className="mt-4 text-sm text-destructive">
+          Rakip odadan ayrıldı, yeni maç başlatılamaz.
+        </p>
       )}
       {msg && <p className="mt-3 text-sm text-destructive">{msg}</p>}
 

@@ -18,7 +18,10 @@ export function SiteFooter() {
           <Link to="/gizlilik" className="text-muted-foreground hover:text-foreground transition">
             Gizlilik
           </Link>
-          <Link to="/kullanim-sartlari" className="text-muted-foreground hover:text-foreground transition">
+          <Link
+            to="/kullanim-sartlari"
+            className="text-muted-foreground hover:text-foreground transition"
+          >
             Kullanım Şartları
           </Link>
         </nav>

@@ -1,12 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  evaluateGuess,
-  isTurkishWord,
-  isValidWord,
-  serializeResult,
-  trUpper,
-} from "./game";
+import { evaluateGuess, isTurkishWord, isValidWord, serializeResult, trUpper } from "./game";
 import type { Tables } from "@/integrations/supabase/types";
 
 const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -122,11 +116,7 @@ async function resolveDisplayName(
   sb: Awaited<ReturnType<typeof server>>["sb"],
   user: { id: string; displayName: string },
 ): Promise<string> {
-  const { data } = await sb
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data } = await sb.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
   const name = (data?.display_name ?? user.displayName ?? "").trim().slice(0, 32);
   return name || "Oyuncu";
 }
@@ -309,11 +299,7 @@ export const getRoomState = createServerFn({ method: "POST" })
     const { sb, getAuthUser } = await server();
     const serverNow = new Date().toISOString();
 
-    const { data: room } = await sb
-      .from("rooms")
-      .select("*")
-      .eq("code", data.code)
-      .maybeSingle();
+    const { data: room } = await sb.from("rooms").select("*").eq("code", data.code).maybeSingle();
 
     if (!room) {
       return { room: null, me: 0, guesses: [], revealed: null, requiresAuth: false, serverNow };

@@ -29,9 +29,7 @@ export function SiteHeader() {
             alt={`${BRAND.name} logosu`}
             className="h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"
           />
-          <span className="text-sm sm:text-base font-semibold tracking-wide">
-            {BRAND.name}
-          </span>
+          <span className="text-sm sm:text-base font-semibold tracking-wide">{BRAND.name}</span>
         </Link>
 
         {/* Masaüstü Navigasyon */}
@@ -95,7 +93,7 @@ export function SiteHeader() {
                 </Link>
               );
             })}
-            
+
             {/* Mobilde Profil Butonu */}
             <Link
               to="/profile"

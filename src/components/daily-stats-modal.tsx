@@ -48,7 +48,9 @@ export function DailyStatsModal({ isOpen, onClose, stats, isWin, targetWord }: P
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
       <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center text-white shadow-2xl relative">
-        <h2 className="text-2xl font-extrabold mb-1">{isWin ? "🎉 TEBRİKLER!" : "😔 SAĞLIK OLSUN!"}</h2>
+        <h2 className="text-2xl font-extrabold mb-1">
+          {isWin ? "🎉 TEBRİKLER!" : "😔 SAĞLIK OLSUN!"}
+        </h2>
         <p className="text-sm text-slate-400 mb-4">
           {isWin ? "Günün kelimesini bildin!" : `Günün kelimesi: ${targetWord ?? "?????"}`}
         </p>

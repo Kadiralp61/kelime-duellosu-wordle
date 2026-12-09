@@ -63,48 +63,50 @@ async function ensureProfile(
   return created;
 }
 
-export const getMyProfile = createServerFn({ method: "POST" }).handler(async (): Promise<MyProfile> => {
-  const { sb, requireAuthUser } = await server();
-  const user = await requireAuthUser();
-  const profile = await ensureProfile(sb, user);
+export const getMyProfile = createServerFn({ method: "POST" }).handler(
+  async (): Promise<MyProfile> => {
+    const { sb, requireAuthUser } = await server();
+    const user = await requireAuthUser();
+    const profile = await ensureProfile(sb, user);
 
-  const { data: matches } = await sb
-    .from("matches")
-    .select("winner, player1_id, player2_id")
-    .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
-    .limit(1000);
+    const { data: matches } = await sb
+      .from("matches")
+      .select("winner, player1_id, player2_id")
+      .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
+      .limit(1000);
 
-  let wins = 0;
-  let draws = 0;
-  for (const match of matches ?? []) {
-    if (match.winner === "draw") {
-      draws++;
-      continue;
+    let wins = 0;
+    let draws = 0;
+    for (const match of matches ?? []) {
+      if (match.winner === "draw") {
+        draws++;
+        continue;
+      }
+      const winnerId = match.winner === "1" ? match.player1_id : match.player2_id;
+      if (winnerId === user.id) wins++;
     }
-    const winnerId = match.winner === "1" ? match.player1_id : match.player2_id;
-    if (winnerId === user.id) wins++;
-  }
-  const games = matches?.length ?? 0;
+    const games = matches?.length ?? 0;
 
-  const { data: dailyRows } = await sb
-    .from("daily_results")
-    .select("day, won")
-    .eq("user_id", user.id)
-    .order("day", { ascending: true })
-    .limit(1000);
+    const { data: dailyRows } = await sb
+      .from("daily_results")
+      .select("day, won")
+      .eq("user_id", user.id)
+      .order("day", { ascending: true })
+      .limit(1000);
 
-  return {
-    profile,
-    duel: {
-      games,
-      wins,
-      draws,
-      losses: Math.max(games - wins - draws, 0),
-      winRate: games > 0 ? Math.round((wins / games) * 1000) / 10 : 0,
-    },
-    daily: computeDailyStats(dailyRows ?? [], todayInIstanbul()),
-  };
-});
+    return {
+      profile,
+      duel: {
+        games,
+        wins,
+        draws,
+        losses: Math.max(games - wins - draws, 0),
+        winRate: games > 0 ? Math.round((wins / games) * 1000) / 10 : 0,
+      },
+      daily: computeDailyStats(dailyRows ?? [], todayInIstanbul()),
+    };
+  },
+);
 
 export const updateDisplayName = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ displayName: z.string().trim().min(1).max(32) }).parse(d))

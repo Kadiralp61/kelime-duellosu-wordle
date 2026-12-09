@@ -10,7 +10,10 @@ export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
       { title: pageTitle("Profil") },
-      { name: "description", content: `${BRAND.name} hesabın, düello ve günlük mod istatistiklerin.` },
+      {
+        name: "description",
+        content: `${BRAND.name} hesabın, düello ve günlük mod istatistiklerin.`,
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -120,7 +123,8 @@ function ProfilePage() {
     e.preventDefault();
     setMsg(null);
     if (!formName.trim()) return setMsg({ type: "error", text: "Bir görünen ad gir." });
-    if (password.length < 6) return setMsg({ type: "error", text: "Şifre en az 6 karakter olmalı." });
+    if (password.length < 6)
+      return setMsg({ type: "error", text: "Şifre en az 6 karakter olmalı." });
     setBusy(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -231,11 +235,19 @@ function ProfilePage() {
 
           <div className="grid grid-cols-2 gap-3 my-6 text-left">
             <StatCard label="Düello galibiyeti" value={duel?.wins ?? 0} tone="text-amber-400" />
-            <StatCard label="Kazanma oranı" value={`%${duel?.winRate ?? 0}`} tone="text-emerald-400" />
+            <StatCard
+              label="Kazanma oranı"
+              value={`%${duel?.winRate ?? 0}`}
+              tone="text-emerald-400"
+            />
             <StatCard label="Düello maçı" value={duel?.games ?? 0} />
             <StatCard label="Beraberlik" value={duel?.draws ?? 0} />
             <StatCard label="Günlük oyun" value={daily?.games ?? 0} />
-            <StatCard label="Günlük seri" value={`🔥 ${daily?.currentStreak ?? 0}`} tone="text-amber-400" />
+            <StatCard
+              label="Günlük seri"
+              value={`🔥 ${daily?.currentStreak ?? 0}`}
+              tone="text-amber-400"
+            />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -267,7 +279,9 @@ function ProfilePage() {
               setMsg(null);
             }}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              mode === "login" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+              mode === "login"
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Giriş Yap
@@ -278,7 +292,9 @@ function ProfilePage() {
               setMsg(null);
             }}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              mode === "register" ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+              mode === "register"
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Kayıt Ol

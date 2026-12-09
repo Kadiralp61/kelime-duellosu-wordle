@@ -66,16 +66,22 @@ function SoloPage() {
 
   const wordLen = length ?? 5;
 
-  const isValidShape = useCallback((w: string) => {
-    const ls = letters(w);
-    if (ls.length !== wordLen) return false;
-    return ls.every((c) => TR_LETTERS.includes(c));
-  }, [wordLen]);
+  const isValidShape = useCallback(
+    (w: string) => {
+      const ls = letters(w);
+      if (ls.length !== wordLen) return false;
+      return ls.every((c) => TR_LETTERS.includes(c));
+    },
+    [wordLen],
+  );
 
   const submit = useCallback(() => {
     if (status !== "playing" || !target) return;
     const g = trUpper(current);
-    if (!isValidShape(g)) { setErr(`${wordLen} harfli Türkçe bir kelime gir.`); return; }
+    if (!isValidShape(g)) {
+      setErr(`${wordLen} harfli Türkçe bir kelime gir.`);
+      return;
+    }
     setErr(null);
 
     // Tek doğrulama kaynağı: game.ts'teki evaluateGuess, target'ın gerçek
@@ -90,16 +96,25 @@ function SoloPage() {
     else if (next.length >= SOLO_MAX_GUESSES) setStatus("lost");
   }, [current, rows, status, target, isValidShape, wordLen]);
 
-  const onKey = useCallback((k: string) => {
-    if (status !== "playing") return;
-    if (k === "ENTER") { submit(); return; }
-    if (k === "BACK") { setCurrent((c) => letters(c).slice(0, -1).join("")); return; }
-    setCurrent((c) => {
-      const ls = letters(c);
-      if (ls.length >= wordLen) return c;
-      return c + k;
-    });
-  }, [status, submit, wordLen]);
+  const onKey = useCallback(
+    (k: string) => {
+      if (status !== "playing") return;
+      if (k === "ENTER") {
+        submit();
+        return;
+      }
+      if (k === "BACK") {
+        setCurrent((c) => letters(c).slice(0, -1).join(""));
+        return;
+      }
+      setCurrent((c) => {
+        const ls = letters(c);
+        if (ls.length >= wordLen) return c;
+        return c + k;
+      });
+    },
+    [status, submit, wordLen],
+  );
 
   useEffect(() => {
     if (!length) return;
@@ -140,7 +155,9 @@ function SoloPage() {
           </p>
 
           <div className="mt-6 text-left">
-            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Harf sayısı</div>
+            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
+              Harf sayısı
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {([5, 6, 7] as WordLength[]).map((l) => (
                 <button
@@ -175,7 +192,10 @@ function SoloPage() {
             </div>
           </div>
 
-          <Link to="/" className="mt-6 inline-block text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            to="/"
+            className="mt-6 inline-block text-sm text-muted-foreground hover:text-foreground"
+          >
             ← Ana sayfaya dön
           </Link>
         </div>
@@ -186,7 +206,9 @@ function SoloPage() {
   return (
     <main className="min-h-screen px-4 py-8 pt-20 sm:pt-24">
       <header className="max-w-2xl mx-auto flex items-center justify-between mb-6">
-        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Çık</Link>
+        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Çık
+        </Link>
         <div className="text-center">
           <div className="text-xs uppercase tracking-widest text-muted-foreground">Mod</div>
           <div className="font-bold text-lg text-primary">
@@ -220,11 +242,7 @@ function SoloPage() {
           <div className="flex flex-col items-center gap-2">
             {Array.from({ length: SOLO_MAX_GUESSES }, (_, rIdx) => {
               const row = rows[rIdx];
-              const chars = row
-                ? letters(row.guess)
-                : rIdx === rows.length
-                ? letters(current)
-                : [];
+              const chars = row ? letters(row.guess) : rIdx === rows.length ? letters(current) : [];
               return (
                 <div key={rIdx} className="flex gap-2">
                   {Array.from({ length: wordLen }, (_, i) => {
@@ -238,11 +256,23 @@ function SoloPage() {
 
                       // CSS/Animasyon takılmasına karşı rengi doğrudan garantiye alıyoruz:
                       if (resType === "correct") {
-                        inlineStyle = { backgroundColor: "#22c55e", color: "#ffffff", borderColor: "#22c55e" }; // Yeşil
+                        inlineStyle = {
+                          backgroundColor: "#22c55e",
+                          color: "#ffffff",
+                          borderColor: "#22c55e",
+                        }; // Yeşil
                       } else if (resType === "present") {
-                        inlineStyle = { backgroundColor: "#eab308", color: "#ffffff", borderColor: "#eab308" }; // Sarı
+                        inlineStyle = {
+                          backgroundColor: "#eab308",
+                          color: "#ffffff",
+                          borderColor: "#eab308",
+                        }; // Sarı
                       } else {
-                        inlineStyle = { backgroundColor: "#3f3f46", color: "#ffffff", borderColor: "#3f3f46" }; // Koyu Kül / Absent
+                        inlineStyle = {
+                          backgroundColor: "#3f3f46",
+                          color: "#ffffff",
+                          borderColor: "#3f3f46",
+                        }; // Koyu Kül / Absent
                       }
 
                       inlineStyle.animationDelay = `${i * 120}ms`;
@@ -251,11 +281,7 @@ function SoloPage() {
                     }
 
                     return (
-                      <div
-                        key={i}
-                        className={cls}
-                        style={inlineStyle}
-                      >
+                      <div key={i} className={cls} style={inlineStyle}>
                         {ch}
                       </div>
                     );
@@ -300,7 +326,8 @@ const ROW2 = "ASDFGHJKLŞİ".split("");
 const ROW3 = "ZCVBNMÖÇ".split("");
 
 function Keyboard({
-  onKey, keyState,
+  onKey,
+  keyState,
 }: {
   onKey: (k: string) => void;
   keyState: Record<string, LetterResult>;
@@ -312,15 +339,39 @@ function Keyboard({
   return (
     <div className="max-w-2xl mx-auto flex flex-col items-stretch gap-1.5 select-none px-1">
       <div className="flex gap-1 justify-center">
-        {ROW1.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>{k}</button>)}
+        {ROW1.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
+            {k}
+          </button>
+        ))}
       </div>
       <div className="flex gap-1 justify-center">
-        {ROW2.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>{k}</button>)}
+        {ROW2.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
+            {k}
+          </button>
+        ))}
       </div>
       <div className="flex gap-1 justify-center">
-        <button className="key" style={{ flex: "1.6 1 0", minWidth: "3.25rem" }} onClick={() => onKey("ENTER")}>ENTER</button>
-        {ROW3.map((k) => <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>{k}</button>)}
-        <button className="key" style={{ flex: "1.3 1 0", minWidth: "2.5rem" }} onClick={() => onKey("BACK")}>⌫</button>
+        <button
+          className="key"
+          style={{ flex: "1.6 1 0", minWidth: "3.25rem" }}
+          onClick={() => onKey("ENTER")}
+        >
+          ENTER
+        </button>
+        {ROW3.map((k) => (
+          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
+            {k}
+          </button>
+        ))}
+        <button
+          className="key"
+          style={{ flex: "1.3 1 0", minWidth: "2.5rem" }}
+          onClick={() => onKey("BACK")}
+        >
+          ⌫
+        </button>
       </div>
     </div>
   );

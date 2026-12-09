@@ -118,8 +118,7 @@ function Lobby() {
         </button>
 
         <div className="flex items-center gap-3 my-5 text-muted-foreground text-xs">
-          <div className="h-px flex-1 bg-border" /> ya da{" "}
-          <div className="h-px flex-1 bg-border" />
+          <div className="h-px flex-1 bg-border" /> ya da <div className="h-px flex-1 bg-border" />
         </div>
 
         <label className="text-sm font-medium">Oda Kodu</label>

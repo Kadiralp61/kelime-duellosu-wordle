@@ -71,7 +71,7 @@ function DailyPage() {
     void load();
   }, [load]);
 
-  const guesses = state?.guesses ?? [];
+  const guesses = useMemo(() => state?.guesses ?? [], [state?.guesses]);
   const finished = state?.finished ?? false;
   const won = state?.won ?? false;
   const isCurrentRow = guesses.length;
@@ -155,7 +155,9 @@ function DailyPage() {
           ← Ana Sayfa
         </Link>
         <div className="text-center">
-          <h1 className="text-2xl font-extrabold flex items-center gap-2 justify-center">📅 Günlük Mod</h1>
+          <h1 className="text-2xl font-extrabold flex items-center gap-2 justify-center">
+            📅 Günlük Mod
+          </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             {state?.stats
               ? `🔥 ${state.stats.currentStreak} günlük seri · ${state.stats.wins}/${state.stats.games}`
