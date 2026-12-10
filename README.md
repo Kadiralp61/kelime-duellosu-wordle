@@ -30,11 +30,11 @@ npm run dev
 
 ### Ortam değişkenleri
 
-| Değişken | Açıklama |
-| --- | --- |
-| `SUPABASE_URL` / `VITE_SUPABASE_URL` | Supabase proje adresi |
-| `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_PUBLISHABLE_KEY` | Genel (anon) anahtar |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Yalnızca sunucu / yerel geliştirme.** Git'e eklemeyin. |
+| Değişken                                                     | Açıklama                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------- |
+| `SUPABASE_URL` / `VITE_SUPABASE_URL`                         | Supabase proje adresi                                    |
+| `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_PUBLISHABLE_KEY` | Genel (anon) anahtar                                     |
+| `SUPABASE_SERVICE_ROLE_KEY`                                  | **Yalnızca sunucu / yerel geliştirme.** Git'e eklemeyin. |
 
 Üretimde service-role anahtarı secret olarak tanımlanır:
 
@@ -65,6 +65,29 @@ npm run format    # Prettier
 npm run build
 npx wrangler deploy --config .output/server/wrangler.json
 ```
+
+### Yayına alma sırası (ilk kurulum)
+
+Eski canlı sürüm doğrudan tablolara eriştiği için şema yenilenirken kısa bir
+kesinti olur. Aşağıdaki sıra ile ilerleyin:
+
+1. **Anahtarı yenile:** Supabase panelinde yeni bir `sb_secret_...` (veya eski
+   JWT `service_role`) anahtarı üretin. Daha önce repoya sızan anahtarı iptal
+   edin.
+2. **Secret'ı tanımla:**
+   `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`
+3. **Şemayı kur:** `supabase/migrations/20261209120000_secure_rebuild.sql`
+   dosyasını Supabase SQL Editor'de bir kez çalıştırın.
+4. **Yayınla:** `npm run build` ardından
+   `npx wrangler deploy --config .output/server/wrangler.json`.
+5. **Duman testi:** Oda kur/katıl, kelime seç, 6 tahmin, süre aşımı, rövanş,
+   günlük mod, profil ve liderlik tablosu.
+
+> E-posta doğrulaması şimdilik kapalı tutulacaksa Supabase panelinde
+> **Authentication → Providers → Email → Confirm email** ayarını kapatın.
+
+> Supabase ücretsiz planı hareketsizlikte projeyi duraklatabilir. Basit bir
+> keep-alive isteği (ör. günlük bir `curl` veya harici izleme servisi) ekleyin.
 
 Marka adı, açıklama ve kanonik URL `src/config/brand.ts` içinde tek noktadan
 yönetilir.

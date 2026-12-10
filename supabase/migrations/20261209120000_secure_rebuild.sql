@@ -3,6 +3,10 @@
 -- Test verisi olduğu için mevcut oyun tabloları silinip yeniden oluşturulur.
 -- auth.users ve mevcut hesaplar korunur.
 -- Supabase SQL Editor'de tek seferde çalıştırılabilir.
+--
+-- !! DİKKAT: Bu dosya mevcut oyun verilerini (odalar, tahminler, günlük
+-- !! sonuçlar) SİLER. Yalnızca ilk temiz kurulumda BİR KEZ çalıştırın.
+-- !! Yayına alındıktan sonra tekrar çalıştırmayın.
 -- ============================================================================
 
 create extension if not exists pgcrypto;
