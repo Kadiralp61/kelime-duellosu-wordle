@@ -13,6 +13,11 @@ Türkçe, iki kişilik ve sıra tabanlı kelime düellosu. Cloudflare Workers ü
 - **Liderlik Tablosu:** Düello ve günlük mod sıralamaları.
 - **Hesaplar:** Supabase Auth ile giriş/kayıt; görünen ad ve istatistikler.
 
+## Depo
+
+Tek kaynak: `https://github.com/Kadiralp61/kelime-duellosu-wordle` (`main`
+dalı). Eski `web-site` deposu bu proje için kullanılmaz; arşivlenmelidir.
+
 ## Gereksinimler
 
 - Node.js 20+ ve npm
@@ -49,6 +54,12 @@ npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 Editor'de çalıştırın. Oyun tabloları `service_role` dışına kapalıdır; tüm oyun
 mantığı `security definer` RPC'ler üzerinden yürür.
 
+Daha önce bu şemayı kurduysanız (canlı proje) bir kez de
+`supabase/migrations/20261213120000_fix_word_checks_and_begin_guess.sql`
+dosyasını çalıştırın. Bu dosya Türkçe harf kısıtlarını düzeltir ve `begin_guess`
+RPC'sindeki parametre/sütun çakışmasını giderir. Yeni temiz kurulumlarda bu
+düzeltmeler ana şema dosyasının içindedir.
+
 ## Komutlar
 
 ```bash
@@ -77,7 +88,10 @@ kesinti olur. Aşağıdaki sıra ile ilerleyin:
 2. **Secret'ı tanımla:**
    `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`
 3. **Şemayı kur:** `supabase/migrations/20261209120000_secure_rebuild.sql`
-   dosyasını Supabase SQL Editor'de bir kez çalıştırın.
+   dosyasını Supabase SQL Editor'de bir kez çalıştırın. Şema daha önce
+   kurulduysa bunun yerine
+   `supabase/migrations/20261213120000_fix_word_checks_and_begin_guess.sql`
+   dosyasını çalıştırın.
 4. **Yayınla:** `npm run build` ardından
    `npx wrangler deploy --config .output/server/wrangler.json`.
 5. **Duman testi:** Oda kur/katıl, kelime seç, 6 tahmin, süre aşımı, rövanş,
@@ -86,8 +100,12 @@ kesinti olur. Aşağıdaki sıra ile ilerleyin:
 > E-posta doğrulaması şimdilik kapalı tutulacaksa Supabase panelinde
 > **Authentication → Providers → Email → Confirm email** ayarını kapatın.
 
-> Supabase ücretsiz planı hareketsizlikte projeyi duraklatabilir. Basit bir
-> keep-alive isteği (ör. günlük bir `curl` veya harici izleme servisi) ekleyin.
+> Supabase ücretsiz planı hareketsizlikte projeyi duraklatabilir. Bu depodaki
+> `.github/workflows/supabase-keepalive.yml` iş akışı iki günde bir REST
+> üzerinden basit bir sorgu atarak projeyi uyanık tutar. Depo GitHub'da
+> durduğu sürece ek bir servise gerek yoktur; Actions kapalıysa harici bir
+> izleme servisiyle aynı adresi (`/rest/v1/leaderboard_duel`) periyodik olarak
+> çağırabilirsiniz.
 
 Marka adı, açıklama ve kanonik URL `src/config/brand.ts` içinde tek noktadan
 yönetilir.
