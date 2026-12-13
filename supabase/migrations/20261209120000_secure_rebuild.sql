@@ -87,8 +87,8 @@ create index rooms_player2_idx on public.rooms (player2_id);
 -- ---------------------------------------------------------------------------
 create table public.room_secrets (
   room_id uuid primary key references public.rooms(id) on delete cascade,
-  player1_word text check (player1_word is null or player1_word ~ '^[A-ZÇĞİÖŞÜ]{5}$'),
-  player2_word text check (player2_word is null or player2_word ~ '^[A-ZÇĞİÖŞÜ]{5}$'),
+  player1_word text check (player1_word is null or player1_word ~ U&'^[A-Z\00C7\011E\0130\00D6\015E\00DC]{5}$'),
+  player2_word text check (player2_word is null or player2_word ~ U&'^[A-Z\00C7\011E\0130\00D6\015E\00DC]{5}$'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -139,7 +139,7 @@ create table public.daily_results (
   player_key text not null,
   user_id uuid references auth.users(id) on delete set null,
   day date not null,
-  target text not null check (target ~ '^[A-ZÇĞİÖŞÜ]{5}$'),
+  target text not null check (target ~ U&'^[A-Z\00C7\011E\0130\00D6\015E\00DC]{5}$'),
   guesses jsonb not null default '[]'::jsonb,
   won boolean not null default false,
   attempts int not null default 0 check (attempts between 0 and 6),
@@ -353,6 +353,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_room public.rooms%rowtype;
   v_me int;
@@ -387,8 +388,8 @@ begin
 
   if v_room.turn_deadline is not null and v_room.turn_deadline < now() then
     select count(*) into v_opp_count
-    from public.guesses
-    where room_id = p_room_id and player_num = case when v_me = 1 then 2 else 1 end;
+    from public.guesses g
+    where g.room_id = p_room_id and g.player_num = case when v_me = 1 then 2 else 1 end;
 
     -- Rakip tahmin hakkını tükettiyse süre dolsa bile sıra sahibi devam edebilir.
     if v_opp_count < 6 then

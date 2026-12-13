@@ -5,6 +5,7 @@
 export const ROOM_ERRORS: Record<string, string> = {
   AUTH_REQUIRED: "Bu işlem için giriş yapmalısın.",
   RATE_LIMITED: "Çok hızlı işlem yapıyorsun, birkaç saniye bekle.",
+  UNKNOWN: "İşlem tamamlanamadı. Lütfen tekrar dene.",
   ROOM_NOT_FOUND: "Oda bulunamadı. Kodu kontrol et.",
   ROOM_FULL: "Bu oda dolu.",
   NOT_MEMBER: "Bu odada oyuncu değilsin.",

@@ -42,6 +42,8 @@ function canonical(error: { message?: string; details?: string | null } | null):
   for (const code of KNOWN_ERROR_CODES) {
     if (raw.includes(code)) return code;
   }
+  // Bilinmeyen veritabanı hatasını kaybetme: Workers günlüklerinde görünsün.
+  console.error("[supabase-rpc]", error);
   return "UNKNOWN";
 }
 
