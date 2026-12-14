@@ -17,6 +17,7 @@ import { Route as NasilOynanirRouteImport } from './routes/nasil-oynanir'
 import { Route as MagazaRouteImport } from './routes/magaza'
 import { Route as LiderlikRouteImport } from './routes/liderlik'
 import { Route as KullanimSartlariRouteImport } from './routes/kullanim-sartlari'
+import { Route as KilavuzRouteImport } from './routes/kilavuz'
 import { Route as IletisimRouteImport } from './routes/iletisim'
 import { Route as HakkimizdaRouteImport } from './routes/hakkimizda'
 import { Route as GizlilikRouteImport } from './routes/gizlilik'
@@ -64,6 +65,11 @@ const KullanimSartlariRoute = KullanimSartlariRouteImport.update({
   path: '/kullanim-sartlari',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KilavuzRoute = KilavuzRouteImport.update({
+  id: '/kilavuz',
+  path: '/kilavuz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IletisimRoute = IletisimRouteImport.update({
   id: '/iletisim',
   path: '/iletisim',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
   '/iletisim': typeof IletisimRoute
+  '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
   '/iletisim': typeof IletisimRoute
+  '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
   '/iletisim': typeof IletisimRoute
+  '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/gizlilik'
     | '/hakkimizda'
     | '/iletisim'
+    | '/kilavuz'
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/gizlilik'
     | '/hakkimizda'
     | '/iletisim'
+    | '/kilavuz'
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/gizlilik'
     | '/hakkimizda'
     | '/iletisim'
+    | '/kilavuz'
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
@@ -201,6 +213,7 @@ export interface RootRouteChildren {
   GizlilikRoute: typeof GizlilikRoute
   HakkimizdaRoute: typeof HakkimizdaRoute
   IletisimRoute: typeof IletisimRoute
+  KilavuzRoute: typeof KilavuzRoute
   KullanimSartlariRoute: typeof KullanimSartlariRoute
   LiderlikRoute: typeof LiderlikRoute
   MagazaRoute: typeof MagazaRoute
@@ -270,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KullanimSartlariRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kilavuz': {
+      id: '/kilavuz'
+      path: '/kilavuz'
+      fullPath: '/kilavuz'
+      preLoaderRoute: typeof KilavuzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/iletisim': {
       id: '/iletisim'
       path: '/iletisim'
@@ -321,6 +341,7 @@ const rootRouteChildren: RootRouteChildren = {
   GizlilikRoute: GizlilikRoute,
   HakkimizdaRoute: HakkimizdaRoute,
   IletisimRoute: IletisimRoute,
+  KilavuzRoute: KilavuzRoute,
   KullanimSartlariRoute: KullanimSartlariRoute,
   LiderlikRoute: LiderlikRoute,
   MagazaRoute: MagazaRoute,

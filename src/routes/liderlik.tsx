@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/liderlik")({
       { title: pageTitle("Liderlik Tablosu") },
       {
         name: "description",
-        content: `${BRAND.name} haftalık liderlik tablosu: düello ve günlük modda haftanın en iyi oyuncuları, geçmiş şampiyonlar ve ödüller.`,
+        content: `${BRAND.name} haftalÄ±k liderlik tablosu: dÃ¼ello ve gÃ¼nlÃ¼k modda haftanÄ±n en iyi oyuncularÄ±, geÃ§miÅŸ ÅŸampiyonlar ve Ã¶dÃ¼ller.`,
       },
       { property: "og:title", content: pageTitle("Liderlik Tablosu") },
     ],
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/liderlik")({
 type Mode = "duel" | "daily";
 type Period = "weekly" | "all";
 
-const MEDALS = ["🥇", "🥈", "🥉"];
+const MEDALS = ["ğŸ¥‡", "ğŸ¥ˆ", "ğŸ¥‰"];
 
 function formatDay(day: string): string {
   const [y, m, d] = day.split("-");
@@ -47,9 +47,9 @@ function rewardText(mode: Mode, rank: number): string {
   const gold = rank === 1 ? 100 : rank === 2 ? 60 : 30;
   if (mode === "daily") {
     const shields = rank === 1 ? 3 : rank === 2 ? 2 : 1;
-    return `${gold} altın + ${shields} kalkan`;
+    return `${gold} altÄ±n + ${shields} kalkan`;
   }
-  return `${gold} altın`;
+  return `${gold} altÄ±n`;
 }
 
 function LeaderboardPage() {
@@ -69,7 +69,7 @@ function LeaderboardPage() {
         setErr(null);
       })
       .catch((e) => {
-        if (mounted) setErr(describeError(e, "Liderlik tablosu yüklenemedi."));
+        if (mounted) setErr(describeError(e, "Liderlik tablosu yÃ¼klenemedi."));
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -101,9 +101,9 @@ function LeaderboardPage() {
     <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
       <div className="mx-auto max-w-3xl">
         <div className="text-center mb-6">
-          <h1 className="text-3xl sm:text-4xl font-bold">🏆 Liderlik Tablosu</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold">ğŸ† Liderlik Tablosu</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Haftalık yarış her pazartesi sıfırlanır; ödüller hafta kapanınca dağıtılır.
+            HaftalÄ±k yarÄ±ÅŸ her pazartesi sÄ±fÄ±rlanÄ±r; Ã¶dÃ¼ller hafta kapanÄ±nca daÄŸÄ±tÄ±lÄ±r.
           </p>
         </div>
 
@@ -116,7 +116,7 @@ function LeaderboardPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            ⚔️ Düello
+            âš”ï¸ DÃ¼ello
           </button>
           <button
             onClick={() => setMode("daily")}
@@ -126,7 +126,7 @@ function LeaderboardPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            📅 Günlük
+            ğŸ“… GÃ¼nlÃ¼k
           </button>
         </div>
 
@@ -149,25 +149,25 @@ function LeaderboardPage() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Tüm zamanlar
+            TÃ¼m zamanlar
           </button>
         </div>
 
         {isWeekly && data && (
           <p className="mb-3 text-center text-xs text-muted-foreground">
-            {formatDay(data.weekStart)} – {formatShort(data.weekEnd)} ·{" "}
-            {mode === "daily" ? "en az 3 gün" : "en az 2 maç"} katılım gerekir
+            {formatDay(data.weekStart)} â€“ {formatShort(data.weekEnd)} Â·{" "}
+            {mode === "daily" ? "en az 3 gÃ¼n" : "en az 2 maÃ§"} katÄ±lÄ±m gerekir
           </p>
         )}
 
-        {loading && <p className="text-center text-muted-foreground py-10">Yükleniyor…</p>}
+        {loading && <p className="text-center text-muted-foreground py-10">YÃ¼kleniyorâ€¦</p>}
         {err && <p className="text-center text-destructive py-10">{err}</p>}
 
         {!loading && !err && rows.length === 0 && (
           <div className="card-soft p-10 text-center text-muted-foreground">
             {isWeekly
-              ? "Bu hafta henüz sıralama oluşmadı. İlk sırayı sen kap!"
-              : "Henüz yeterli maç yok. İlk sırayı sen kap!"}
+              ? "Bu hafta henÃ¼z sÄ±ralama oluÅŸmadÄ±. Ä°lk sÄ±rayÄ± sen kap!"
+              : "HenÃ¼z yeterli maÃ§ yok. Ä°lk sÄ±rayÄ± sen kap!"}
           </div>
         )}
 
@@ -191,14 +191,14 @@ function LeaderboardPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-xs font-black">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black">
                           {row.display_name?.[0]?.toUpperCase() ?? "?"}
                         </div>
                         <span className="font-medium">{row.display_name}</span>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-right">{row.games}</td>
-                    <td className="px-3 py-3 text-right font-semibold text-emerald-400">
+                    <td className="px-3 py-3 text-right font-semibold text-[#8FE0B0]">
                       {row.wins}
                     </td>
                     <td className="px-3 py-3 text-right">%{row.win_rate}</td>
@@ -211,29 +211,29 @@ function LeaderboardPage() {
 
         {isWeekly && (
           <div className="mt-4 card-soft p-4">
-            <h2 className="text-sm font-bold mb-2">🎁 Bu haftanın ödülleri</h2>
+            <h2 className="text-sm font-bold mb-2">ğŸ Bu haftanÄ±n Ã¶dÃ¼lleri</h2>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {[1, 2, 3].map((rank) => (
                 <li key={rank}>
-                  {MEDALS[rank - 1]} {rank}. sıra:{" "}
+                  {MEDALS[rank - 1]} {rank}. sÄ±ra:{" "}
                   <span className="text-foreground font-medium">{rewardText(mode, rank)}</span>
                 </li>
               ))}
             </ul>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Eşitlikte sırasıyla galibiyet, kazanma oranı ve oyun sayısı belirleyici olur.
-              {mode === "daily" && " Kalkanlar günlük seriyi bir kez korur."}
+              EÅŸitlikte sÄ±rasÄ±yla galibiyet, kazanma oranÄ± ve oyun sayÄ±sÄ± belirleyici olur.
+              {mode === "daily" && " Kalkanlar gÃ¼nlÃ¼k seriyi bir kez korur."}
             </p>
           </div>
         )}
 
         {championWeeks.length > 0 && (
           <div className="mt-8">
-            <h2 className="text-lg font-bold mb-3">👑 Geçen haftaların şampiyonları</h2>
+            <h2 className="text-lg font-bold mb-3">ğŸ‘‘ GeÃ§en haftalarÄ±n ÅŸampiyonlarÄ±</h2>
             <div className="space-y-3">
               {championWeeks.map(([week, awards]) => (
                 <div key={week} className="card-soft p-4">
-                  <p className="text-xs text-muted-foreground mb-2">{formatDay(week)} haftası</p>
+                  <p className="text-xs text-muted-foreground mb-2">{formatDay(week)} haftasÄ±</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {(["daily", "duel"] as Mode[]).map((awardMode) => {
                       const list = awards
@@ -243,7 +243,7 @@ function LeaderboardPage() {
                       return (
                         <div key={awardMode}>
                           <p className="text-xs font-bold mb-1">
-                            {awardMode === "daily" ? "📅 Günlük" : "⚔️ Düello"}
+                            {awardMode === "daily" ? "ğŸ“… GÃ¼nlÃ¼k" : "âš”ï¸ DÃ¼ello"}
                           </p>
                           <ul className="space-y-1">
                             {list.map((a) => (
@@ -255,8 +255,8 @@ function LeaderboardPage() {
                                   {MEDALS[a.rank - 1] ?? `${a.rank}.`} {a.display_name}
                                 </span>
                                 <span className="text-muted-foreground shrink-0">
-                                  {a.gold_reward > 0 && `+${a.gold_reward} altın`}
-                                  {a.shield_reward > 0 && ` · +${a.shield_reward} kalkan`}
+                                  {a.gold_reward > 0 && `+${a.gold_reward} altÄ±n`}
+                                  {a.shield_reward > 0 && ` Â· +${a.shield_reward} kalkan`}
                                 </span>
                               </li>
                             ))}
@@ -273,10 +273,11 @@ function LeaderboardPage() {
 
         <div className="mt-6 text-center">
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
-            ← Ana sayfa
+            â† Ana sayfa
           </Link>
         </div>
       </div>
     </main>
   );
 }
+

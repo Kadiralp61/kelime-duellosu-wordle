@@ -1,105 +1,139 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X, User, ShoppingBag } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X, User, Coins } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { BRAND } from "@/config/brand";
+import { supabase } from "@/integrations/supabase/client";
+import { getMyProfile } from "@/lib/profile.functions";
 
 interface NavItem {
   to: string;
   label: string;
-  icon?: React.ElementType;
 }
 
 const navItems: NavItem[] = [
   { to: "/oyunlar", label: "Oyunlar" },
   { to: "/daily", label: "Günlük" },
   { to: "/liderlik", label: "Liderlik" },
-  { to: "/magaza", label: "Mağaza", icon: ShoppingBag },
-  { to: "/nasil-oynanir", label: "Nasıl Oynanır" },
-  { to: "/hakkimizda", label: "Hakkımızda" },
+  { to: "/magaza", label: "Mağaza" },
+  { to: "/kilavuz", label: "Kılavuz" },
 ];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [gold, setGold] = useState<number | null>(null);
+  const fetchProfile = useServerFn(getMyProfile);
+
+  useEffect(() => {
+    let mounted = true;
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!mounted || !data.session?.user.id) return;
+      try {
+        const p = await fetchProfile();
+        if (mounted) setGold(p.wallet.gold);
+      } catch {
+        // Header badge is best-effort.
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [fetchProfile]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/50 bg-background/70 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-          <img
-            src="/logo.png"
-            alt={`${BRAND.name} logosu`}
-            className="h-7 w-7 sm:h-8 sm:w-8 object-contain drop-shadow"
-          />
-          <span className="text-sm sm:text-base font-semibold tracking-wide">{BRAND.name}</span>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#18141E]/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-sm">
+            <img
+              src="/logo.png"
+              alt={`${BRAND.name} logosu`}
+              className="h-6 w-6 object-contain"
+            />
+          </div>
+          <span className="text-[15px] sm:text-base font-extrabold tracking-tight text-white">
+            {BRAND.name}
+          </span>
         </Link>
 
         {/* Masaüstü Navigasyon */}
         <div className="hidden md:flex items-center gap-3">
           <nav className="flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-secondary/50 transition flex items-center gap-1.5"
-                  activeOptions={{ exact: true }}
-                  activeProps={{ className: "text-foreground bg-secondary/60 font-semibold" }}
-                >
-                  {Icon && <Icon className="h-4 w-4" />}
-                  {item.label}
-                </Link>
-              );
-            })}
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3 py-2 text-sm font-semibold text-[#9E98A8] hover:text-white rounded-xl hover:bg-white/5 transition"
+                activeOptions={{ exact: true }}
+                activeProps={{ className: "text-white bg-white/8" }}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
-          {/* Profil Butonu (Yeni Oda Kur ile Aynı Renkte) */}
+          {gold !== null && (
+            <Link
+              to="/magaza"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#25202E] border border-white/10 px-3 py-2 text-sm font-bold text-[#F5B027]"
+            >
+              <Coins className="h-4 w-4" />
+              {gold.toLocaleString("tr-TR")}
+            </Link>
+          )}
+
           <Link
             to="/profile"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium shadow-md shadow-rose-500/20 transition"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
+            aria-label="Profil"
           >
-            <User className="h-4 w-4" />
-            Profil
+            <User className="h-4.5 w-4.5" />
           </Link>
         </div>
 
-        <button
-          type="button"
-          aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md border border-border/50 bg-secondary/40 text-foreground hover:bg-secondary/70 transition"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex md:hidden items-center gap-2">
+          {gold !== null && (
+            <Link
+              to="/magaza"
+              className="inline-flex items-center gap-1 rounded-full bg-[#25202E] border border-white/10 px-2.5 py-1.5 text-xs font-bold text-[#F5B027]"
+            >
+              <Coins className="h-3.5 w-3.5" />
+              {gold.toLocaleString("tr-TR")}
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#25202E] text-white hover:bg-white/10 transition"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobil Menü */}
       {open && (
-        <div className="md:hidden border-t border-border/50 bg-background/95 backdrop-blur">
+        <div className="md:hidden border-t border-white/10 bg-[#18141E]/96 backdrop-blur-xl">
           <nav className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  className="px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition flex items-center gap-2"
-                  activeOptions={{ exact: true }}
-                  activeProps={{ className: "text-foreground bg-secondary/60 font-semibold" }}
-                >
-                  {Icon && <Icon className="h-4 w-4" />}
-                  {item.label}
-                </Link>
-              );
-            })}
-
-            {/* Mobilde Profil Butonu */}
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="px-3 py-2.5 rounded-xl text-sm font-semibold text-[#9E98A8] hover:text-white hover:bg-white/5 transition"
+                activeOptions={{ exact: true }}
+                activeProps={{ className: "text-white bg-white/8" }}
+              >
+                {item.label}
+              </Link>
+            ))}
             <Link
               to="/profile"
               onClick={() => setOpen(false)}
-              className="mt-1 px-3 py-2.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium transition flex items-center gap-2 shadow-sm"
+              className="mt-1 px-3 py-2.5 rounded-xl bg-[#F5B027] text-[#18141E] text-sm font-bold transition flex items-center gap-2"
             >
               <User className="h-4 w-4" />
               Profil

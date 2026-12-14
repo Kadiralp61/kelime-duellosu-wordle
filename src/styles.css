@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @source "../src";
 
 @custom-variant dark (&:is(.dark *));
@@ -28,42 +28,50 @@
   --color-correct: var(--correct);
   --color-present: var(--present);
   --color-absent: var(--absent);
+  --color-lilac: var(--lilac);
+  --color-surface: var(--surface);
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Dark Wordle-inspired, with a warm romantic accent */
-  --background: oklch(0.16 0.01 300);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.2 0.012 300);
-  --card-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.72 0.17 5);
-  --primary-foreground: oklch(0.15 0 0);
-  --secondary: oklch(0.28 0.02 300);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.24 0.015 300);
-  --muted-foreground: oklch(0.72 0.02 300);
-  --accent: oklch(0.38 0.05 340);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.65 0.22 25);
-  --border: oklch(0.32 0.015 300);
-  --input: oklch(0.24 0.015 300);
-  --ring: oklch(0.72 0.17 5);
+  --radius: 1rem;
+  /* Koyu mor oyun temasÄ± */
+  --background: #18141e;
+  --foreground: #f2f2f5;
+  --card: #25202e;
+  --card-foreground: #f2f2f5;
+  --primary: #f5b027;
+  --primary-foreground: #18141e;
+  --secondary: #2d2738;
+  --secondary-foreground: #f2f2f5;
+  --muted: #2a2533;
+  --muted-foreground: #9e98a8;
+  --accent: #a68df0;
+  --accent-foreground: #18141e;
+  --destructive: #ef6a6a;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: #2a2533;
+  --ring: #f5b027;
 
-  /* Classic Wordle tile colors — hex for maximum mobile browser compatibility */
-  --correct: #538d4e; /* green */
-  --present: #b59f3b; /* amber/yellow */
-  --absent: #3a3a3c; /* dark grey */
+  /* Brand extras */
+  --lilac: #a68df0;
+  --surface: #25202e;
+  --surface-2: #302a3d;
+
+  /* Classic Wordle tile colors */
+  --correct: #538d4e;
+  --present: #b59f3b;
+  --absent: #3a3a3c;
   --tile-empty-border: #565758;
   --key-bg: #818384;
   --key-fg: #ffffff;
 
   --gradient-romantic:
-    radial-gradient(1200px 600px at 50% -10%, oklch(0.28 0.06 340 / 0.55), transparent 60%),
-    linear-gradient(180deg, oklch(0.14 0.01 300) 0%, oklch(0.12 0.01 300) 100%);
-  --shadow-soft: 0 30px 80px -30px oklch(0 0 0 / 0.6);
+    radial-gradient(900px 420px at 50% -8%, rgba(166, 141, 240, 0.18), transparent 62%),
+    radial-gradient(700px 300px at 80% 10%, rgba(245, 176, 39, 0.08), transparent 60%),
+    linear-gradient(180deg, #1b1723 0%, #18141e 100%);
+  --shadow-soft: 0 24px 70px -30px rgba(0, 0, 0, 0.65);
 }
 
 @layer base {
@@ -116,7 +124,7 @@
 }
 
 .tile-filled {
-  border-color: oklch(0.55 0.02 300);
+  border-color: #7a7585;
   animation: pop 0.12s ease-out;
 }
 
@@ -180,7 +188,7 @@
 }
 .key-absent {
   background: var(--color-absent) !important;
-  color: oklch(0.85 0 0) !important;
+  color: #d7d7db !important;
 }
 
 @utility card-soft {
@@ -228,5 +236,13 @@
   100% {
     transform: translateY(-80px) rotate(15deg);
     opacity: 0;
+  }
+}
+
+@utility hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

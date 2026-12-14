@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
+import { BottomNav } from "../components/bottom-nav";
 import { BRAND, pageTitle, siteUrl } from "../config/brand";
 
 function NotFoundComponent() {
@@ -19,16 +20,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Sayfa Bulunamadı</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Sayfa bulunamadı</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Aradığınız sayfa mevcut değil veya taşınmış olabilir.
+          Aradığın sayfa mevcut değil veya taşınmış olabilir.
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:brightness-105"
           >
-            Ana Sayfaya Dön
+            Ana sayfaya dön
           </Link>
         </div>
       </div>
@@ -46,9 +47,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">Sayfa Yüklenemedi</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Sayfa yüklenemedi</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Bir şeyler ters gitti. Yeniden denemeyi veya ana sayfaya dönmeyi deneyebilirsiniz.
+          Bir şeyler ters gitti. Yeniden denemeyi veya ana sayfaya dönmeyi deneyebilirsin.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -56,15 +57,15 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:brightness-105"
           >
-            Yeniden Dene
+            Yeniden dene
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-white/10"
           >
-            Ana Sayfaya Dön
+            Ana sayfaya dön
           </a>
         </div>
       </div>
@@ -101,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;700;800&display=swap",
       },
     ],
     scripts: [
@@ -140,10 +141,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col">
         <SiteHeader />
-        <div className="flex-1">
+        <div className="flex-1 pb-24 md:pb-0">
           <Outlet />
         </div>
         <SiteFooter />
+        <BottomNav />
       </div>
     </QueryClientProvider>
   );
