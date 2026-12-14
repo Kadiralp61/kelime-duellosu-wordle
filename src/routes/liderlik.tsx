@@ -18,7 +18,7 @@ export const Route = createFileRoute("/liderlik")({
       { title: pageTitle("Liderlik Tablosu") },
       {
         name: "description",
-        content: `${BRAND.name} liderlik tablosu: d?ello, g?nl?k ve maraton modlar?nda en iyi oyuncular.`,
+        content: `${BRAND.name} liderlik tablosu: düello, günlük ve maraton modlarında en iyi oyuncular.`,
       },
       { property: "og:title", content: pageTitle("Liderlik Tablosu") },
     ],
@@ -48,9 +48,9 @@ function rewardText(mode: "duel" | "daily", rank: number): string {
   const gold = rank === 1 ? 100 : rank === 2 ? 60 : 30;
   if (mode === "daily") {
     const shields = rank === 1 ? 3 : rank === 2 ? 2 : 1;
-    return `${gold} alt?n + ${shields} kalkan`;
+    return `${gold} altın + ${shields} kalkan`;
   }
-  return `${gold} alt?n`;
+  return `${gold} altın`;
 }
 
 function LeaderboardPage() {
@@ -70,7 +70,7 @@ function LeaderboardPage() {
         setErr(null);
       })
       .catch((e) => {
-        if (mounted) setErr(describeError(e, "Liderlik tablosu y?klenemedi."));
+        if (mounted) setErr(describeError(e, "Liderlik tablosu yüklenemedi."));
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -105,15 +105,15 @@ function LeaderboardPage() {
         <div className="text-center mb-6">
           <h1 className="text-3xl sm:text-4xl font-bold">?? Liderlik Tablosu</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Haftal?k yar?? her pazartesi s?f?rlan?r; d?ello ve g?nl?k ?d?lleri hafta kapan?nca da??t?l?r.
+            Haftalık yarış her pazartesi sıfırlanır; düello ve günlük ödülleri hafta kapanınca dağıtılır.
           </p>
         </div>
 
         <div className="flex bg-secondary p-1 rounded-xl mb-3 max-w-md mx-auto">
           {([
-            ["duel", "?? D?ello"],
-            ["daily", "?? G?nl?k"],
-            ["marathon", "?? Maraton"],
+            ["duel", "⚔️ Düello"],
+            ["daily", "📅 Günlük"],
+            ["marathon", "🔥 Maraton"],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -144,7 +144,7 @@ function LeaderboardPage() {
               !isWeekly ? "bg-card text-foreground shadow" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            T?m zamanlar
+            Tüm zamanlar
           </button>
         </div>
 
@@ -152,19 +152,19 @@ function LeaderboardPage() {
           <p className="mb-3 text-center text-xs text-muted-foreground">
             {formatDay(data.weekStart)} ? {formatShort(data.weekEnd)} ?{" "}
             {mode === "daily"
-              ? "en az 3 g?n kat?l?m gerekir"
+              ? "en az 3 gün katılım gerekir"
               : mode === "duel"
-                ? "en az 2 ma? kat?l?m gerekir"
-                : "en y?ksek a?amaya g?re s?ralan?r"}
+                ? "en az 2 maç katılım gerekir"
+                : "en yüksek aşamaya göre sıralanır"}
           </p>
         )}
 
-        {loading && <p className="text-center text-muted-foreground py-10">Y?kleniyor?</p>}
+        {loading && <p className="text-center text-muted-foreground py-10">Yükleniyor…</p>}
         {err && <p className="text-center text-destructive py-10">{err}</p>}
 
         {!loading && !err && rows.length === 0 && (
           <div className="card-soft p-10 text-center text-muted-foreground">
-            {isWeekly ? "Bu hafta hen?z s?ralama olu?mad?. ?lk s?ray? sen kap!" : "Hen?z yeterli veri yok. ?lk s?ray? sen kap!"}
+            {isWeekly ? "Bu hafta henüz sıralama oluşmadı. İlk sırayı sen kap!" : "Henüz yeterli veri yok. İlk sırayı sen kap!"}
           </div>
         )}
 
@@ -212,8 +212,8 @@ function LeaderboardPage() {
                   <th className="px-3 py-3 text-left">#</th>
                   <th className="px-3 py-3 text-left">Oyuncu</th>
                   <th className="px-3 py-3 text-right">En iyi</th>
-                  <th className="px-3 py-3 text-right">Ko?u</th>
-                  <th className="px-3 py-3 text-right">Top. a?ama</th>
+                  <th className="px-3 py-3 text-right">Koşu</th>
+                  <th className="px-3 py-3 text-right">Top. aşama</th>
                 </tr>
               </thead>
               <tbody>
@@ -230,7 +230,7 @@ function LeaderboardPage() {
                         <span className="font-medium">{row.display_name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-right font-semibold text-[#F5B027]">{row.best_stage} a?ama</td>
+                    <td className="px-3 py-3 text-right font-semibold text-[#F5B027]">{row.best_stage} aşama</td>
                     <td className="px-3 py-3 text-right">{row.runs}</td>
                     <td className="px-3 py-3 text-right">{row.total_stages}</td>
                   </tr>
@@ -242,35 +242,35 @@ function LeaderboardPage() {
 
         {isWeekly && mode !== "marathon" && (
           <div className="mt-4 card-soft p-4">
-            <h2 className="text-sm font-bold mb-2">?? Bu haftan?n ?d?lleri</h2>
+            <h2 className="text-sm font-bold mb-2">🏆 Bu haftanın ödülleri</h2>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {[1, 2, 3].map((rank) => (
                 <li key={rank}>
-                  {MEDALS[rank - 1]} {rank}. s?ra:{" "}
+                  {MEDALS[rank - 1]} {rank}. sıra:{" "}
                   <span className="text-foreground font-medium">{rewardText(mode as "duel" | "daily", rank)}</span>
                 </li>
               ))}
             </ul>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              E?itlikte s?ras?yla galibiyet, kazanma oran? ve oyun say?s? belirleyici olur.
-              {mode === "daily" && " Kalkanlar g?nl?k seriyi bir kez korur."}
+              Eşitlikte sırasıyla galibiyet, kazanma oranı ve oyun sayısı belirleyici olur.
+              {mode === "daily" && " Kalkanlar günlük seriyi bir kez korur."}
             </p>
           </div>
         )}
 
         {isWeekly && mode === "marathon" && (
           <div className="mt-4 card-soft p-4">
-            <h2 className="text-sm font-bold mb-2">?? Maraton notu</h2>
+            <h2 className="text-sm font-bold mb-2">🔥 Maraton notu</h2>
             <p className="text-xs text-muted-foreground">
-              Maraton liderli?i en y?ksek a?amaya g?re s?ralan?r. ?d?l: her ko?uda ge?ti?in a?ama ba??na alt?n
-              (1-3: 3, 4+: 5). G?nde en fazla 15 ko?u ?d?l verir; sonras? pratik say?l?r.
+              Maraton liderliği en yüksek aşamaya göre sıralanır. Ödül: her koşuda geçtiğin aşama başına altın
+              (1-3: 3, 4+: 5). Günde en fazla 15 koşu ödül verir; sonrası pratik sayılır.
             </p>
           </div>
         )}
 
         {championWeeks.length > 0 && (
           <div className="mt-8">
-            <h2 className="text-lg font-bold mb-3">?? Ge?en haftalar?n ?ampiyonlar?</h2>
+            <h2 className="text-lg font-bold mb-3">🏅 Geçen haftaların şampiyonları</h2>
             <div className="space-y-3">
               {championWeeks.map(([week, awards]) => (
                 <div key={week} className="card-soft p-4">
@@ -281,13 +281,13 @@ function LeaderboardPage() {
                       if (list.length === 0) return null;
                       return (
                         <div key={awardMode}>
-                          <p className="text-xs font-bold mb-1">{awardMode === "daily" ? "?? G?nl?k" : "?? D?ello"}</p>
+                          <p className="text-xs font-bold mb-1">{awardMode === "daily" ? "📅 Günlük" : "⚔️ Düello"}</p>
                           <ul className="space-y-1">
                             {list.map((a) => (
                               <li key={`${week}-${awardMode}-${a.rank}`} className="flex items-center justify-between gap-2 text-xs">
                                 <span className="truncate">{MEDALS[a.rank - 1] ?? `${a.rank}.`} {a.display_name}</span>
                                 <span className="text-muted-foreground shrink-0">
-                                  {a.gold_reward > 0 && `+${a.gold_reward} alt?n`}
+                                  {a.gold_reward > 0 && `+${a.gold_reward} altın`}
                                   {a.shield_reward > 0 && ` ? +${a.shield_reward} kalkan`}
                                 </span>
                               </li>

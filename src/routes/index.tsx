@@ -25,9 +25,9 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: pageTitle("T?rk?e Wordle D?ellosu") },
+      { title: pageTitle("Türkçe Wordle Düellosu") },
       { name: "description", content: BRAND.description },
-      { property: "og:title", content: pageTitle("T?rk?e Wordle D?ellosu") },
+      { property: "og:title", content: pageTitle("Türkçe Wordle Düellosu") },
       { property: "og:description", content: BRAND.description },
     ],
     links: [canonicalLink("/")],
@@ -88,7 +88,7 @@ function HomePage() {
     return rows.slice(0, 3);
   }, [board]);
 
-  const topModeLabel = board?.duelWeekly?.length ? "D?ello" : "G?nl?k";
+  const topModeLabel = board?.duelWeekly?.length ? "Düello" : "Günlük";
 
   async function onCreate() {
     setErr(null);
@@ -108,7 +108,7 @@ function HomePage() {
     setErr(null);
     if (!userId) return navigate({ to: "/profile" });
     const clean = trUpper(code).replace(/[^A-Z??????0-9]/g, "");
-    if (clean.length < 4) return setErr("Oda kodu en az 4 karakter olmal?.");
+    if (clean.length < 4) return setErr("Oda kodu en az 4 karakter olmalı.");
     setLoading(true);
     try {
       const res = await joinRoomFn({ data: { code: clean } });
@@ -190,16 +190,16 @@ function HomePage() {
   }
 
   const slides = [
-    { key: "marathon", eyebrow: "S?reye kar??", title: "Maraton", desc: "A?ama a?ama kelime ??z, s?reyi yen. Her a?ama biraz daha zor.", tone: "gold" as const, action: "Meydan Oku" },
-    { key: "duel", eyebrow: "Canl? d?ello", title: "Arkada?la Oyna", desc: "Oda kur, kodu payla?, ayn? kelimeyi birlikte ??z.", tone: "lilac" as const, action: "Hemen Oyna" },
-    { key: "daily", eyebrow: "Her g?n yeni kelime", title: "G?nl?k Kelime", desc: "Herkes ayn? kelimeyi ??zer. Serini koru, ?d?l kazan.", tone: "gold" as const, action: "G?n? ??z" },
-    { key: "solo", eyebrow: "Pratik modu", title: "Tek Ki?ilik", desc: "?stedi?in kadar oyna, yeni kelimelerle kendini geli?tir.", tone: "mint" as const, action: "Pratik Yap" },
+    { key: "marathon", eyebrow: "Süreye karşı", title: "Maraton", desc: "Aşama aşama kelime çöz, süreyi yen. Her aşama biraz daha zor.", tone: "gold" as const, action: "Meydan Oku" },
+    { key: "duel", eyebrow: "Canlı düello", title: "Arkadaşla Oyna", desc: "Oda kur, kodu paylaş, aynı kelimeyi birlikte çöz.", tone: "lilac" as const, action: "Hemen Oyna" },
+    { key: "daily", eyebrow: "Her gün yeni kelime", title: "Günlük Kelime", desc: "Herkes aynı kelimeyi çözer. Serini koru, ödül kazan.", tone: "gold" as const, action: "Günü Çöz" },
+    { key: "solo", eyebrow: "Pratik modu", title: "Tek Kişilik", desc: "İstediğin kadar oyna, yeni kelimelerle kendini geliştir.", tone: "mint" as const, action: "Pratik Yap" },
   ];
 
   return (
     <main className="min-h-screen px-4 py-5 sm:py-8 pb-28 md:pb-10">
       <div className="mx-auto max-w-6xl space-y-5 sm:space-y-6">
-        {/* G?nl?k Meydan Okuma Banner */}
+        {/* Günlük Meydan Okuma Banner */}
         <Link
           to="/daily"
           className="group block rounded-[20px] border border-white/10 bg-[#25202E] px-4 sm:px-5 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.25)] hover:border-[#F5B027]/35 transition"
@@ -207,10 +207,10 @@ function HomePage() {
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-[17px] sm:text-lg font-extrabold text-white tracking-tight">
-                G?nl?k Meydan Okuma
+                Günlük Meydan Okuma
               </h2>
               <p className="mt-1 text-[13px] text-[#9E98A8] flex items-center gap-1.5">
-                G?n?n kelimesini bul
+                Günün kelimesini bul
                 <span aria-hidden>??</span>
               </p>
             </div>
@@ -225,14 +225,14 @@ function HomePage() {
           </div>
         </Link>
 
-        {/* Modlar ba?l??? */}
+        {/* Modlar */}
         <div className="flex items-center justify-between px-1 gap-3">
           <h2 className="text-[28px] sm:text-3xl font-extrabold tracking-tight text-white">Modlar</h2>
           <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-2">
               <button
                 type="button"
-                aria-label="?nceki mod"
+                aria-label="Önceki mod"
                 onClick={() => scrollToSlide(activeSlide - 1)}
                 disabled={activeSlide === 0}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#25202E] text-[#CFC9D8] hover:bg-white/8 hover:text-white transition disabled:opacity-35 disabled:pointer-events-none"
@@ -252,7 +252,7 @@ function HomePage() {
             <Link
               to="/kilavuz"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#25202E] text-[#CFC9D8] hover:bg-white/8 hover:text-white transition"
-              aria-label="K?lavuz"
+              aria-label="Kılavuz"
             >
               <HelpCircle className="h-4.5 w-4.5" />
             </Link>
@@ -282,7 +282,7 @@ function HomePage() {
                   <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#F3E2CC] max-w-[280px]">{slides[0].desc}</p>
                   <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
                     <span className="rounded-full bg-black/20 border border-white/10 px-2.5 py-1 text-[#F7E7D3]">2.5 dk / 2 dk</span>
-                    <span className="rounded-full bg-black/20 border border-white/10 px-2.5 py-1 text-[#F7E7D3]">A?ama a?ama zorla??r</span>
+                    <span className="rounded-full bg-black/20 border border-white/10 px-2.5 py-1 text-[#F7E7D3]">Aşama aşama zorlaşır</span>
                   </div>
                   <div className="mt-auto pt-6">
                     <Link
@@ -300,7 +300,7 @@ function HomePage() {
               </div>
             </article>
 
-            {/* Kart 2: D?ello */}
+            {/* Kart 2: Düello */}
             <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[62%] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-7 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#A68DF0]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-5">
@@ -336,7 +336,7 @@ function HomePage() {
                             disabled={loading || code.trim().length < 4}
                             className="h-11 px-4 rounded-xl bg-[#A68DF0] text-[#18141E] text-sm font-extrabold hover:brightness-105 transition disabled:opacity-45"
                           >
-                            Kat?l
+                            Katıl
                           </button>
                         </div>
                       </>
@@ -346,7 +346,7 @@ function HomePage() {
                         className="inline-flex items-center gap-2 rounded-2xl border border-[#A68DF0]/45 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white hover:bg-white/[0.1] transition"
                       >
                         <PencilLine className="h-4 w-4 text-[#CBB7FF]" />
-                        Giri? yap ve oyna
+                        Giriş yap ve oyna
                       </Link>
                     )}
                   </div>
@@ -358,7 +358,7 @@ function HomePage() {
               </div>
             </article>
 
-            {/* Kart 3: G?nl?k */}
+            {/* Kart 3: Günlük */}
             <article className="snap-start shrink-0 w-[78%] sm:w-[58%] lg:w-[46%] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#F5B027]/10 blur-2xl" />
               <div className="relative flex h-full flex-col">
@@ -380,7 +380,7 @@ function HomePage() {
               </div>
             </article>
 
-            {/* Kart 4: Tek ki?ilik */}
+            {/* Kart 4: Tek kişilik */}
             <article className="snap-start shrink-0 w-[78%] sm:w-[58%] lg:w-[46%] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#7ED7A6]/10 blur-2xl" />
               <div className="relative flex h-full flex-col">
@@ -408,7 +408,7 @@ function HomePage() {
             {slides.map((s, i) => (
               <button
                 key={s.key}
-                aria-label={`${s.title} kart?na git`}
+                aria-label={`${s.title} kartına git`}
                 onClick={() => scrollToSlide(i)}
                 className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#A68DF0]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
               />
@@ -422,7 +422,7 @@ function HomePage() {
           </p>
         )}
 
-        {/* Liderlik ?nizleme */}
+        {/* Liderlik önizleme */}
         <section className="rounded-[20px] border border-white/10 bg-[#25202E] p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -431,11 +431,11 @@ function HomePage() {
               </div>
               <div>
                 <h3 className="text-[17px] font-extrabold text-white">Liderlik tablosu</h3>
-                <p className="mt-0.5 text-xs text-[#9E98A8]">Bu haftan?n en iyileri - {topModeLabel} s?ralamas?</p>
+                <p className="mt-0.5 text-xs text-[#9E98A8]">Bu haftanın en iyileri - {topModeLabel} sıralaması</p>
               </div>
             </div>
             <Link to="/liderlik" className="inline-flex items-center gap-1 text-sm font-bold text-[#F5B027] hover:brightness-110 transition shrink-0">
-              T?m?n? g?r
+              Tümünü gör
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -458,8 +458,8 @@ function HomePage() {
               ))
             ) : (
               <div className="rounded-xl bg-white/[0.03] border border-white/6 px-4 py-5 text-center">
-                <p className="text-sm font-semibold text-white">Bu hafta ilk s?ray? sen al</p>
-                <p className="mt-1 text-xs text-[#9E98A8]">Birka? oyun oyna, haftal?k liderlikte ad?n g?r?ns?n.</p>
+                <p className="text-sm font-semibold text-white">Bu hafta ilk sırayı sen al</p>
+                <p className="mt-1 text-xs text-[#9E98A8]">Birkaç oyun oyna, haftalık liderlikte adın görünsün.</p>
               </div>
             )}
           </div>
@@ -469,11 +469,11 @@ function HomePage() {
             className="mt-4 flex items-center justify-center gap-2 w-full rounded-xl bg-[#332D3F] border border-white/8 px-4 py-3 text-sm font-semibold text-white hover:bg-[#3b3448] transition"
           >
             <Trophy className="h-4 w-4 text-[#CBB7FF]" />
-            Haftal?k s?ralamay? g?r
+            Haftalık sıralamayı gör
           </Link>
         </section>
 
-        <p className="text-center text-[11px] text-[#7f7a8a]">{BRAND.name} ? T?rk?e kelime d?ellosu</p>
+        <p className="text-center text-[11px] text-[#7f7a8a]">{BRAND.name} • Türkçe kelime düellosu</p>
       </div>
     </main>
   );

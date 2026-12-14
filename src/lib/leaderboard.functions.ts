@@ -69,9 +69,9 @@ const MARATHON_COLUMNS =
   "id, display_name, avatar_url, runs, best_stage, total_stages, total_gold, last_played_at";
 
 /**
- * Herkese a??k liderlik tablolar?: bu hafta + t?m zamanlar + ge?mi?
- * haftalar?n ?ampiyonlar?. Kapanan haftalar?n ?d?lleri burada, ilk ziyarette
- * idempotent olarak da??t?l?r (ayr? bir cron gerekmez).
+ * Herkese açık liderlik tabloları: bu hafta + tüm zamanlar + geçmiş
+ * haftaların şampiyonları. Kapanan haftaların ödülleri burada, ilk ziyarette
+ * idempotent olarak dağıtılır (ayrı bir cron gerekmez).
  */
 export const getLeaderboard = createServerFn({ method: "GET" }).handler(
   async (): Promise<LeaderboardPayload> => {
