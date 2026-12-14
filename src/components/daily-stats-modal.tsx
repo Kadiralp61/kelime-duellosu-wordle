@@ -8,9 +8,21 @@ interface Props {
   stats: DailyStats;
   isWin: boolean;
   targetWord: string | null;
+  goldEarned?: number;
+  shieldUsed?: boolean;
+  signedIn?: boolean;
 }
 
-export function DailyStatsModal({ isOpen, onClose, stats, isWin, targetWord }: Props) {
+export function DailyStatsModal({
+  isOpen,
+  onClose,
+  stats,
+  isWin,
+  targetWord,
+  goldEarned = 0,
+  shieldUsed = false,
+  signedIn = false,
+}: Props) {
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
@@ -73,6 +85,17 @@ export function DailyStatsModal({ isOpen, onClose, stats, isWin, targetWord }: P
             <div className="text-[10px] text-slate-400 uppercase">En İyi</div>
           </div>
         </div>
+
+        {signedIn && (goldEarned > 0 || shieldUsed) && (
+          <div className="mb-4 rounded-xl bg-slate-800/70 px-3 py-2 text-xs text-slate-300">
+            {goldEarned > 0 && (
+              <p className="font-semibold text-amber-400">🪙 +{goldEarned} altın kazandın!</p>
+            )}
+            {shieldUsed && (
+              <p className="text-sky-300">🛡️ Seri kalkanı kullanıldı: serin korundu.</p>
+            )}
+          </div>
+        )}
 
         <p className="text-xs text-slate-400 bg-slate-800/50 py-2 px-3 rounded-lg mb-6">
           ⏳ Yeni kelime yarın 00:00'da açılacak!

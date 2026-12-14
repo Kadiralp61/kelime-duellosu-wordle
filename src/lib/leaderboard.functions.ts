@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { weekEndIstanbul, weekStartIstanbul } from "./daily";
 
 export type DuelLeaderboardRow = {
   id: string;
@@ -23,31 +24,115 @@ export type DailyLeaderboardRow = {
   last_day: string | null;
 };
 
+export type WeeklyChampionRow = {
+  week_start: string;
+  mode: "duel" | "daily";
+  rank: number;
+  display_name: string;
+  games: number;
+  wins: number;
+  win_rate: number;
+  gold_reward: number;
+  shield_reward: number;
+};
+
+export type LeaderboardPayload = {
+  duel: DuelLeaderboardRow[];
+  daily: DailyLeaderboardRow[];
+  duelWeekly: DuelLeaderboardRow[];
+  dailyWeekly: DailyLeaderboardRow[];
+  weekStart: string;
+  weekEnd: string;
+  champions: WeeklyChampionRow[];
+};
+
 const LIMIT = 50;
+const CHAMPION_LIMIT = 18;
 
-/** Herkese açık liderlik tabloları (yalnızca özet alanlar). */
-export const getLeaderboard = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+const DUEL_COLUMNS =
+  "id, display_name, avatar_url, games, wins, draws, losses, win_rate, last_match_at";
+const DAILY_COLUMNS = "id, display_name, avatar_url, games, wins, losses, win_rate, last_day";
 
-  const [duel, daily] = await Promise.all([
-    supabaseAdmin
-      .from("leaderboard_duel")
-      .select("id, display_name, avatar_url, games, wins, draws, losses, win_rate, last_match_at")
-      .order("wins", { ascending: false })
-      .order("win_rate", { ascending: false })
-      .order("games", { ascending: false })
-      .limit(LIMIT),
-    supabaseAdmin
-      .from("leaderboard_daily")
-      .select("id, display_name, avatar_url, games, wins, losses, win_rate, last_day")
-      .order("wins", { ascending: false })
-      .order("win_rate", { ascending: false })
-      .order("games", { ascending: false })
-      .limit(LIMIT),
-  ]);
+/**
+ * Herkese açık liderlik tabloları: bu hafta + tüm zamanlar + geçmiş
+ * haftaların şampiyonları. Kapanan haftaların ödülleri burada, ilk ziyarette
+ * idempotent olarak dağıtılır (ayrı bir cron gerekmez).
+ */
+export const getLeaderboard = createServerFn({ method: "GET" }).handler(
+  async (): Promise<LeaderboardPayload> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  return {
-    duel: (duel.data ?? []) as DuelLeaderboardRow[],
-    daily: (daily.data ?? []) as DailyLeaderboardRow[],
-  };
-});
+    const { error: settleError } = await supabaseAdmin.rpc("settle_week_istanbul", {
+      p_week_start: null,
+    });
+    if (settleError) console.error("[weekly-settle]", settleError);
+
+    const weekStart = weekStartIstanbul();
+
+    const [duel, daily, duelWeekly, dailyWeekly, champions] = await Promise.all([
+      supabaseAdmin
+        .from("leaderboard_duel")
+        .select(DUEL_COLUMNS)
+        .order("wins", { ascending: false })
+        .order("win_rate", { ascending: false })
+        .order("games", { ascending: false })
+        .limit(LIMIT),
+      supabaseAdmin
+        .from("leaderboard_daily")
+        .select(DAILY_COLUMNS)
+        .order("wins", { ascending: false })
+        .order("win_rate", { ascending: false })
+        .order("games", { ascending: false })
+        .limit(LIMIT),
+      supabaseAdmin
+        .from("leaderboard_duel_weekly")
+        .select(DUEL_COLUMNS)
+        .order("wins", { ascending: false })
+        .order("win_rate", { ascending: false })
+        .order("games", { ascending: false })
+        .limit(LIMIT),
+      supabaseAdmin
+        .from("leaderboard_daily_weekly")
+        .select(DAILY_COLUMNS)
+        .order("wins", { ascending: false })
+        .order("win_rate", { ascending: false })
+        .order("games", { ascending: false })
+        .limit(LIMIT),
+      supabaseAdmin
+        .from("weekly_champions")
+        .select(
+          "week_start, mode, rank, display_name, games, wins, win_rate, gold_reward, shield_reward",
+        )
+        .order("week_start", { ascending: false })
+        .order("mode", { ascending: true })
+        .order("rank", { ascending: true })
+        .limit(CHAMPION_LIMIT),
+    ]);
+
+    for (const result of [duel, daily, duelWeekly, dailyWeekly, champions]) {
+      if (result.error) console.error("[leaderboard]", result.error);
+    }
+
+    const championRows: WeeklyChampionRow[] = (champions.data ?? []).map((row) => ({
+      week_start: row.week_start,
+      mode: row.mode === "daily" ? "daily" : "duel",
+      rank: row.rank,
+      display_name: row.display_name,
+      games: row.games,
+      wins: row.wins,
+      win_rate: row.win_rate,
+      gold_reward: row.gold_reward,
+      shield_reward: row.shield_reward,
+    }));
+
+    return {
+      duel: (duel.data ?? []) as DuelLeaderboardRow[],
+      daily: (daily.data ?? []) as DailyLeaderboardRow[],
+      duelWeekly: (duelWeekly.data ?? []) as DuelLeaderboardRow[],
+      dailyWeekly: (dailyWeekly.data ?? []) as DailyLeaderboardRow[],
+      weekStart,
+      weekEnd: weekEndIstanbul(weekStart),
+      champions: championRows,
+    };
+  },
+);

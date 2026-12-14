@@ -13,6 +13,11 @@ import { pickDailyTarget } from "./daily-words";
 
 export type DailyGuess = { guess: string; result: string };
 
+export type DailyWallet = {
+  gold: number;
+  shields: number;
+};
+
 export type DailyState = {
   day: string;
   guesses: DailyGuess[];
@@ -23,6 +28,9 @@ export type DailyState = {
   stats: DailyStats;
   maxAttempts: number;
   serverNow: string;
+  shieldUsed: boolean;
+  wallet: DailyWallet | null;
+  signedIn: boolean;
 };
 
 const guestKeySchema = z
@@ -74,11 +82,18 @@ async function loadStats(
 ): Promise<DailyStats> {
   const { data } = await sb
     .from("daily_results")
-    .select("day, won")
+    .select("day, won, shield_used")
     .eq("player_key", playerKey)
     .order("day", { ascending: true })
     .limit(400);
-  return computeDailyStats(data ?? [], day);
+  return computeDailyStats(
+    (data ?? []).map((row) => ({
+      day: row.day,
+      won: row.won,
+      shieldUsed: row.shield_used,
+    })),
+    day,
+  );
 }
 
 function dailyError(error: { message?: string; details?: string | null } | null): string {
@@ -97,7 +112,7 @@ export const getDailyState = createServerFn({ method: "POST" })
 
     const { data: row } = await sb
       .from("daily_results")
-      .select("target, guesses, won, attempts")
+      .select("target, guesses, won, attempts, shield_used")
       .eq("player_key", identity.playerKey)
       .eq("day", day)
       .maybeSingle();
@@ -109,6 +124,15 @@ export const getDailyState = createServerFn({ method: "POST" })
     const finished = won || attempts >= MAX_GUESSES;
     const stats = await loadStats(sb, identity.playerKey, day);
 
+    let wallet: DailyWallet | null = null;
+    if (identity.userId) {
+      const { data: walletRows } = await sb.rpc("ensure_wallet", {
+        p_user_id: identity.userId,
+      });
+      const w = walletRows?.[0];
+      wallet = { gold: w?.gold ?? 0, shields: w?.shields ?? 0 };
+    }
+
     return {
       day,
       guesses,
@@ -119,6 +143,9 @@ export const getDailyState = createServerFn({ method: "POST" })
       stats,
       maxAttempts: MAX_GUESSES,
       serverNow: new Date().toISOString(),
+      shieldUsed: row?.shield_used ?? false,
+      wallet,
+      signedIn: Boolean(identity.userId),
     };
   });
 
@@ -176,5 +203,8 @@ export const submitDailyGuess = createServerFn({ method: "POST" })
       won: row?.won ?? won,
       finished,
       target: finished ? target : null,
+      shieldUsed: row?.shield_used ?? false,
+      goldEarned: row?.gold_earned ?? 0,
+      wallet: identity.userId && row ? { gold: row.gold ?? 0, shields: row.shields ?? 0 } : null,
     };
   });

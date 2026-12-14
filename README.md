@@ -10,7 +10,12 @@ Türkçe, iki kişilik ve sıra tabanlı kelime düellosu. Cloudflare Workers ü
   90 saniye süre.
 - **Günlük Mod:** Her gün tek kelime, 6 tahmin. Seri ve istatistik takibi.
 - **Tek Kişilik:** 5/6/7 harfli kelimelerle, üç zorluk seviyesinde pratik.
-- **Liderlik Tablosu:** Düello ve günlük mod sıralamaları.
+- **Liderlik Tablosu:** Haftalık sıfırlanan düello ve günlük sıralamaları, tüm
+  zamanlar ve geçmiş haftaların şampiyonları.
+- **Altın ve Mağaza:** Maç/günlük sonuçlarından altın kazan, mağazadan seri
+  kalkanı al.
+- **Seri Kalkanı:** Günlük modda kaybedince otomatik harcanır; seri bozulmaz ama
+  uzamaz.
 - **Hesaplar:** Supabase Auth ile giriş/kayıt; görünen ad ve istatistikler.
 
 ## Depo
@@ -60,6 +65,19 @@ dosyasını çalıştırın. Bu dosya Türkçe harf kısıtlarını düzeltir ve
 RPC'sindeki parametre/sütun çakışmasını giderir. Yeni temiz kurulumlarda bu
 düzeltmeler ana şema dosyasının içindedir.
 
+Haftalık liderlik, ödüller, altın cüzdanı ve mağaza için bir kez de
+`supabase/migrations/20261213130000_weekly_rewards_wallet.sql` dosyasını
+çalıştırın. Dosya tamamen ASCII'dir ve tekrar çalıştırılabilir; mevcut oyun
+verilerini silmez. Şunları ekler:
+
+- `wallets` + `coin_ledger` (yalnızca `service_role`; profil satırından ayrı).
+- `weekly_settlements` + `weekly_awards` ve haftalık liderlik görünümleri.
+- `daily_results.shield_used` sütunu ve otomatik seri kalkanı tüketimi.
+- `settle_week_istanbul()` ile tembel (lazy) ve idempotent haftalık ödül dağıtımı.
+
+Hafta Pazartesi 00:00 – Pazar 23:59 (Europe/Istanbul) arasıdır. Ödüller, kapanan
+haftanın ilk ziyaretinde dağıtılır; ayrı bir cron gerekmez.
+
 ## Komutlar
 
 ```bash
@@ -91,11 +109,13 @@ kesinti olur. Aşağıdaki sıra ile ilerleyin:
    dosyasını Supabase SQL Editor'de bir kez çalıştırın. Şema daha önce
    kurulduysa bunun yerine
    `supabase/migrations/20261213120000_fix_word_checks_and_begin_guess.sql`
-   dosyasını çalıştırın.
+   ve
+   `supabase/migrations/20261213130000_weekly_rewards_wallet.sql`
+   dosyalarını sırasıyla çalıştırın.
 4. **Yayınla:** `npm run build` ardından
    `npx wrangler deploy --config .output/server/wrangler.json`.
 5. **Duman testi:** Oda kur/katıl, kelime seç, 6 tahmin, süre aşımı, rövanş,
-   günlük mod, profil ve liderlik tablosu.
+   günlük mod, profil, haftalık liderlik, mağaza ve kalkan kullanımı.
 
 > E-posta doğrulaması şimdilik kapalı tutulacaksa Supabase panelinde
 > **Authentication → Providers → Email → Confirm email** ayarını kapatın.

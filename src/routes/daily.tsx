@@ -49,6 +49,10 @@ function DailyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [lastReward, setLastReward] = useState<{ goldEarned: number; shieldUsed: boolean }>({
+    goldEarned: 0,
+    shieldUsed: false,
+  });
 
   useEffect(() => {
     setGuestKey(getGuestKey());
@@ -116,7 +120,10 @@ function DailyPage() {
       const res = await sendGuess({ data: { guess: trUpper(currentGuess), guestKey } });
       setCurrentGuess("");
       await load();
-      if (res.finished) setModalOpen(true);
+      if (res.finished) {
+        setLastReward({ goldEarned: res.goldEarned ?? 0, shieldUsed: res.shieldUsed ?? false });
+        setModalOpen(true);
+      }
     } catch (e) {
       setErr(describeError(e));
     } finally {
@@ -163,6 +170,16 @@ function DailyPage() {
               ? `🔥 ${state.stats.currentStreak} günlük seri · ${state.stats.wins}/${state.stats.games}`
               : "Her gün tek hakkın var!"}
           </p>
+          {state?.signedIn && state.wallet && (
+            <div className="mt-1 flex items-center justify-center gap-2 text-[11px]">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
+                🪙 {state.wallet.gold} altın
+              </span>
+              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">
+                🛡️ {state.wallet.shields} kalkan
+              </span>
+            </div>
+          )}
         </div>
         <button
           onClick={() => setModalOpen(true)}
@@ -172,6 +189,15 @@ function DailyPage() {
           📊
         </button>
       </div>
+
+      {state?.signedIn && (
+        <div className="mb-2 flex items-center gap-3 text-[11px] text-slate-400">
+          <Link to="/magaza" className="hover:text-white transition">
+            🛒 Mağaza
+          </Link>
+          {state?.shieldUsed && <span className="text-sky-300">🛡️ Bugün kalkan kullanıldı</span>}
+        </div>
+      )}
 
       {err && <p className="mb-2 text-sm text-rose-400 text-center max-w-sm">{err}</p>}
 
@@ -260,6 +286,9 @@ function DailyPage() {
         stats={state?.stats ?? { games: 0, wins: 0, currentStreak: 0, maxStreak: 0 }}
         isWin={won}
         targetWord={state?.target ?? null}
+        goldEarned={lastReward.goldEarned}
+        shieldUsed={lastReward.shieldUsed || (state?.shieldUsed ?? false)}
+        signedIn={state?.signedIn ?? false}
       />
     </div>
   );

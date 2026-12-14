@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   getLeaderboard,
   type DailyLeaderboardRow,
   type DuelLeaderboardRow,
+  type LeaderboardPayload,
+  type WeeklyChampionRow,
 } from "@/lib/leaderboard.functions";
 import { describeError } from "@/lib/messages";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
@@ -15,7 +17,7 @@ export const Route = createFileRoute("/liderlik")({
       { title: pageTitle("Liderlik Tablosu") },
       {
         name: "description",
-        content: `${BRAND.name} liderlik tablosu: düello ve günlük modda en iyi oyuncular.`,
+        content: `${BRAND.name} haftalık liderlik tablosu: düello ve günlük modda haftanın en iyi oyuncuları, geçmiş şampiyonlar ve ödüller.`,
       },
       { property: "og:title", content: pageTitle("Liderlik Tablosu") },
     ],
@@ -24,13 +26,37 @@ export const Route = createFileRoute("/liderlik")({
   component: LeaderboardPage,
 });
 
-type Tab = "duel" | "daily";
+type Mode = "duel" | "daily";
+type Period = "weekly" | "all";
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+function formatDay(day: string): string {
+  const [y, m, d] = day.split("-");
+  if (!y || !m || !d) return day;
+  return `${d}.${m}.${y}`;
+}
+
+function formatShort(day: string): string {
+  const [, m, d] = day.split("-");
+  if (!m || !d) return day;
+  return `${d}.${m}`;
+}
+
+function rewardText(mode: Mode, rank: number): string {
+  const gold = rank === 1 ? 100 : rank === 2 ? 60 : 30;
+  if (mode === "daily") {
+    const shields = rank === 1 ? 3 : rank === 2 ? 2 : 1;
+    return `${gold} altın + ${shields} kalkan`;
+  }
+  return `${gold} altın`;
+}
 
 function LeaderboardPage() {
   const fetchBoard = useServerFn(getLeaderboard);
-  const [tab, setTab] = useState<Tab>("duel");
-  const [duel, setDuel] = useState<DuelLeaderboardRow[]>([]);
-  const [daily, setDaily] = useState<DailyLeaderboardRow[]>([]);
+  const [mode, setMode] = useState<Mode>("duel");
+  const [period, setPeriod] = useState<Period>("weekly");
+  const [data, setData] = useState<LeaderboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -39,8 +65,7 @@ function LeaderboardPage() {
     void fetchBoard()
       .then((res) => {
         if (!mounted) return;
-        setDuel(res.duel);
-        setDaily(res.daily);
+        setData(res);
         setErr(null);
       })
       .catch((e) => {
@@ -54,7 +79,23 @@ function LeaderboardPage() {
     };
   }, [fetchBoard]);
 
-  const rows = tab === "duel" ? duel : daily;
+  const rows: Array<DuelLeaderboardRow | DailyLeaderboardRow> = useMemo(() => {
+    if (!data) return [];
+    if (mode === "duel") return period === "weekly" ? data.duelWeekly : data.duel;
+    return period === "weekly" ? data.dailyWeekly : data.daily;
+  }, [data, mode, period]);
+
+  const championWeeks = useMemo(() => {
+    const groups = new Map<string, WeeklyChampionRow[]>();
+    for (const row of data?.champions ?? []) {
+      const list = groups.get(row.week_start) ?? [];
+      list.push(row);
+      groups.set(row.week_start, list);
+    }
+    return [...groups.entries()];
+  }, [data?.champions]);
+
+  const isWeekly = period === "weekly";
 
   return (
     <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
@@ -62,39 +103,71 @@ function LeaderboardPage() {
         <div className="text-center mb-6">
           <h1 className="text-3xl sm:text-4xl font-bold">🏆 Liderlik Tablosu</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Düello ve günlük modda en iyi oyuncular.
+            Haftalık yarış her pazartesi sıfırlanır; ödüller hafta kapanınca dağıtılır.
           </p>
         </div>
 
-        <div className="flex bg-secondary p-1 rounded-xl mb-5 max-w-sm mx-auto">
+        <div className="flex bg-secondary p-1 rounded-xl mb-3 max-w-sm mx-auto">
           <button
-            onClick={() => setTab("duel")}
+            onClick={() => setMode("duel")}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              tab === "duel"
+              mode === "duel"
                 ? "bg-card text-foreground shadow"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Düello
+            ⚔️ Düello
           </button>
           <button
-            onClick={() => setTab("daily")}
+            onClick={() => setMode("daily")}
             className={`flex-1 py-2 text-sm font-bold rounded-lg transition ${
-              tab === "daily"
+              mode === "daily"
                 ? "bg-card text-foreground shadow"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Günlük
+            📅 Günlük
           </button>
         </div>
+
+        <div className="flex bg-secondary/60 p-1 rounded-xl mb-3 max-w-sm mx-auto">
+          <button
+            onClick={() => setPeriod("weekly")}
+            className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${
+              isWeekly
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Bu hafta
+          </button>
+          <button
+            onClick={() => setPeriod("all")}
+            className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${
+              !isWeekly
+                ? "bg-card text-foreground shadow"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Tüm zamanlar
+          </button>
+        </div>
+
+        {isWeekly && data && (
+          <p className="mb-3 text-center text-xs text-muted-foreground">
+            {formatDay(data.weekStart)} – {formatShort(data.weekEnd)} ·{" "}
+            {mode === "daily" ? "en az 3 gün" : "en az 2 maç"} katılım gerekir
+          </p>
+        )}
 
         {loading && <p className="text-center text-muted-foreground py-10">Yükleniyor…</p>}
         {err && <p className="text-center text-destructive py-10">{err}</p>}
 
         {!loading && !err && rows.length === 0 && (
           <div className="card-soft p-10 text-center text-muted-foreground">
-            Henüz yeterli maç yok. İlk sırayı sen kap!
+            {isWeekly
+              ? "Bu hafta henüz sıralama oluşmadı. İlk sırayı sen kap!"
+              : "Henüz yeterli maç yok. İlk sırayı sen kap!"}
           </div>
         )}
 
@@ -113,7 +186,9 @@ function LeaderboardPage() {
               <tbody>
                 {rows.map((row, index) => (
                   <tr key={row.id} className="border-t border-border/50">
-                    <td className="px-3 py-3 font-bold text-muted-foreground">{index + 1}</td>
+                    <td className="px-3 py-3 font-bold text-muted-foreground">
+                      {index < 3 && isWeekly ? MEDALS[index] : index + 1}
+                    </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center text-xs font-black">
@@ -131,6 +206,68 @@ function LeaderboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {isWeekly && (
+          <div className="mt-4 card-soft p-4">
+            <h2 className="text-sm font-bold mb-2">🎁 Bu haftanın ödülleri</h2>
+            <ul className="space-y-1 text-xs text-muted-foreground">
+              {[1, 2, 3].map((rank) => (
+                <li key={rank}>
+                  {MEDALS[rank - 1]} {rank}. sıra:{" "}
+                  <span className="text-foreground font-medium">{rewardText(mode, rank)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Eşitlikte sırasıyla galibiyet, kazanma oranı ve oyun sayısı belirleyici olur.
+              {mode === "daily" && " Kalkanlar günlük seriyi bir kez korur."}
+            </p>
+          </div>
+        )}
+
+        {championWeeks.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-lg font-bold mb-3">👑 Geçen haftaların şampiyonları</h2>
+            <div className="space-y-3">
+              {championWeeks.map(([week, awards]) => (
+                <div key={week} className="card-soft p-4">
+                  <p className="text-xs text-muted-foreground mb-2">{formatDay(week)} haftası</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {(["daily", "duel"] as Mode[]).map((awardMode) => {
+                      const list = awards
+                        .filter((a) => a.mode === awardMode)
+                        .sort((a, b) => a.rank - b.rank);
+                      if (list.length === 0) return null;
+                      return (
+                        <div key={awardMode}>
+                          <p className="text-xs font-bold mb-1">
+                            {awardMode === "daily" ? "📅 Günlük" : "⚔️ Düello"}
+                          </p>
+                          <ul className="space-y-1">
+                            {list.map((a) => (
+                              <li
+                                key={`${week}-${awardMode}-${a.rank}`}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span className="truncate">
+                                  {MEDALS[a.rank - 1] ?? `${a.rank}.`} {a.display_name}
+                                </span>
+                                <span className="text-muted-foreground shrink-0">
+                                  {a.gold_reward > 0 && `+${a.gold_reward} altın`}
+                                  {a.shield_reward > 0 && ` · +${a.shield_reward} kalkan`}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

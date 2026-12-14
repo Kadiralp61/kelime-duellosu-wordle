@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X, User } from "lucide-react";
+import { Menu, X, User, ShoppingBag } from "lucide-react";
 import { BRAND } from "@/config/brand";
 
 interface NavItem {
@@ -13,6 +13,7 @@ const navItems: NavItem[] = [
   { to: "/oyunlar", label: "Oyunlar" },
   { to: "/daily", label: "Günlük" },
   { to: "/liderlik", label: "Liderlik" },
+  { to: "/magaza", label: "Mağaza", icon: ShoppingBag },
   { to: "/nasil-oynanir", label: "Nasıl Oynanır" },
   { to: "/hakkimizda", label: "Hakkımızda" },
 ];

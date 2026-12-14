@@ -211,6 +211,7 @@ export type Database = {
           guesses: Json;
           won: boolean;
           attempts: number;
+          shield_used: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -223,6 +224,7 @@ export type Database = {
           guesses?: Json;
           won?: boolean;
           attempts?: number;
+          shield_used?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -235,7 +237,143 @@ export type Database = {
           guesses?: Json;
           won?: boolean;
           attempts?: number;
+          shield_used?: boolean;
           created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      wallets: {
+        Row: {
+          user_id: string;
+          gold: number;
+          shields: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          gold?: number;
+          shields?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          gold?: number;
+          shields?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      coin_ledger: {
+        Row: {
+          id: string;
+          user_id: string;
+          gold_delta: number;
+          shield_delta: number;
+          reason: string;
+          ref: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          gold_delta?: number;
+          shield_delta?: number;
+          reason: string;
+          ref: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          gold_delta?: number;
+          shield_delta?: number;
+          reason?: string;
+          ref?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      weekly_settlements: {
+        Row: {
+          week_start: string;
+          mode: string;
+          settled_at: string;
+        };
+        Insert: {
+          week_start: string;
+          mode: string;
+          settled_at?: string;
+        };
+        Update: {
+          week_start?: string;
+          mode?: string;
+          settled_at?: string;
+        };
+        Relationships: [];
+      };
+      weekly_awards: {
+        Row: {
+          id: string;
+          week_start: string;
+          mode: string;
+          rank: number;
+          user_id: string | null;
+          display_name: string;
+          games: number;
+          wins: number;
+          win_rate: number;
+          gold_reward: number;
+          shield_reward: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          week_start: string;
+          mode: string;
+          rank: number;
+          user_id?: string | null;
+          display_name: string;
+          games: number;
+          wins: number;
+          win_rate: number;
+          gold_reward?: number;
+          shield_reward?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          week_start?: string;
+          mode?: string;
+          rank?: number;
+          user_id?: string | null;
+          display_name?: string;
+          games?: number;
+          wins?: number;
+          win_rate?: number;
+          gold_reward?: number;
+          shield_reward?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      app_settings: {
+        Row: {
+          key: string;
+          value: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          value: string;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          value?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -266,6 +404,49 @@ export type Database = {
           losses: number;
           win_rate: number;
           last_day: string | null;
+        };
+        Relationships: [];
+      };
+      leaderboard_duel_weekly: {
+        Row: {
+          id: string;
+          display_name: string;
+          avatar_url: string | null;
+          games: number;
+          wins: number;
+          draws: number;
+          losses: number;
+          win_rate: number;
+          last_match_at: string | null;
+        };
+        Relationships: [];
+      };
+      leaderboard_daily_weekly: {
+        Row: {
+          id: string;
+          display_name: string;
+          avatar_url: string | null;
+          games: number;
+          wins: number;
+          losses: number;
+          win_rate: number;
+          last_day: string | null;
+        };
+        Relationships: [];
+      };
+      weekly_champions: {
+        Row: {
+          week_start: string;
+          mode: string;
+          rank: number;
+          user_id: string | null;
+          display_name: string;
+          games: number;
+          wins: number;
+          win_rate: number;
+          gold_reward: number;
+          shield_reward: number;
+          created_at: string;
         };
         Relationships: [];
       };
@@ -318,7 +499,46 @@ export type Database = {
           p_result: string;
           p_won: boolean;
         };
-        Returns: { attempts: number; won: boolean; finished: boolean; target: string }[];
+        Returns: {
+          attempts: number;
+          won: boolean;
+          finished: boolean;
+          target: string;
+          shield_used: boolean;
+          gold_earned: number;
+          gold: number;
+          shields: number;
+        }[];
+      };
+      ensure_wallet: {
+        Args: { p_user_id: string };
+        Returns: { gold: number; shields: number }[];
+      };
+      credit_wallet: {
+        Args: {
+          p_user_id: string;
+          p_gold: number;
+          p_shields: number;
+          p_reason: string;
+          p_ref: string;
+        };
+        Returns: { gold: number; shields: number; applied: boolean }[];
+      };
+      buy_streak_shield: {
+        Args: { p_user_id: string; p_cost?: number };
+        Returns: { gold: number; shields: number }[];
+      };
+      consume_streak_shield: {
+        Args: { p_user_id: string; p_day: string };
+        Returns: boolean;
+      };
+      settle_week_istanbul: {
+        Args: { p_week_start?: string | null };
+        Returns: number;
+      };
+      week_start_istanbul: {
+        Args: { p_at?: string };
+        Returns: string;
       };
     };
     Enums: {

@@ -233,6 +233,21 @@ function ProfilePage() {
           )}
           {profileErr && <p className="mt-3 text-xs text-destructive">{profileErr}</p>}
 
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+              <div className="text-2xl font-extrabold text-amber-300">
+                🪙 {profile?.wallet.gold ?? 0}
+              </div>
+              <div className="text-[11px] text-muted-foreground uppercase mt-0.5">Altın</div>
+            </div>
+            <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3">
+              <div className="text-2xl font-extrabold text-sky-300">
+                🛡️ {profile?.wallet.shields ?? 0}
+              </div>
+              <div className="text-[11px] text-muted-foreground uppercase mt-0.5">Seri Kalkanı</div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 my-6 text-left">
             <StatCard label="Düello galibiyeti" value={duel?.wins ?? 0} tone="text-amber-400" />
             <StatCard
@@ -251,6 +266,12 @@ function ProfilePage() {
           </div>
 
           <div className="flex flex-col gap-2">
+            <Link
+              to="/magaza"
+              className="h-11 inline-flex items-center justify-center rounded-xl bg-amber-500 text-amber-950 font-bold hover:opacity-90 transition"
+            >
+              🛒 Mağaza
+            </Link>
             <Link
               to="/liderlik"
               className="h-11 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition"

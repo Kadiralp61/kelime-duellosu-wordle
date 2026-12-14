@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { computeDailyStats, todayInIstanbul, type DailyStats } from "./daily";
+import type { WalletSummary } from "./wallet.functions";
 
 export type ProfileRow = {
   id: string;
@@ -22,6 +23,7 @@ export type MyProfile = {
   profile: ProfileRow;
   duel: DuelStats;
   daily: DailyStats;
+  wallet: WalletSummary;
 };
 
 async function server() {
@@ -69,6 +71,14 @@ export const getMyProfile = createServerFn({ method: "POST" }).handler(
     const user = await requireAuthUser();
     const profile = await ensureProfile(sb, user);
 
+    const { error: settleError } = await sb.rpc("settle_week_istanbul", {
+      p_week_start: null,
+    });
+    if (settleError) console.error("[weekly-settle]", settleError);
+
+    const { data: walletRows } = await sb.rpc("ensure_wallet", { p_user_id: user.id });
+    const wallet = walletRows?.[0];
+
     const { data: matches } = await sb
       .from("matches")
       .select("winner, player1_id, player2_id")
@@ -89,7 +99,7 @@ export const getMyProfile = createServerFn({ method: "POST" }).handler(
 
     const { data: dailyRows } = await sb
       .from("daily_results")
-      .select("day, won")
+      .select("day, won, shield_used")
       .eq("user_id", user.id)
       .order("day", { ascending: true })
       .limit(1000);
@@ -103,7 +113,18 @@ export const getMyProfile = createServerFn({ method: "POST" }).handler(
         losses: Math.max(games - wins - draws, 0),
         winRate: games > 0 ? Math.round((wins / games) * 1000) / 10 : 0,
       },
-      daily: computeDailyStats(dailyRows ?? [], todayInIstanbul()),
+      daily: computeDailyStats(
+        (dailyRows ?? []).map((row) => ({
+          day: row.day,
+          won: row.won,
+          shieldUsed: row.shield_used,
+        })),
+        todayInIstanbul(),
+      ),
+      wallet: {
+        gold: wallet?.gold ?? 0,
+        shields: wallet?.shields ?? 0,
+      },
     };
   },
 );
