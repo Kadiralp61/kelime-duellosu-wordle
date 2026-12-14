@@ -1,4 +1,4 @@
-﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -80,24 +80,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: pageTitle("İki Kişilik Wordle") },
       { name: "description", content: BRAND.description },
+      { name: "application-name", content: BRAND.name },
       { property: "og:site_name", content: BRAND.name },
       { property: "og:title", content: pageTitle("İki Kişilik Wordle") },
       { property: "og:description", content: BRAND.description },
       { property: "og:type", content: "website" },
       { property: "og:url", content: siteUrl("/") },
       { property: "og:locale", content: BRAND.locale },
+      { property: "og:image", content: siteUrl("/logo.png") },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: pageTitle("İki Kişilik Wordle") },
       { name: "twitter:description", content: BRAND.description },
-      { property: "og:image", content: siteUrl("/logo.png") },
       { name: "twitter:image", content: siteUrl("/logo.png") },
       { name: "theme-color", content: BRAND.themeColor },
       { name: "google-site-verification", content: "EdCzcMeQiIyHKMd6Gv5DXbKovAgplHXEzUQ43Is_vnk" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/logo.png" },
+      { rel: "icon", href: "/favicon-48x48.png", type: "image/png", sizes: "48x48" },
+      { rel: "icon", href: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
+      { rel: "icon", href: "/favicon-192x192.png", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "180x180" },
+      { rel: "apple-touch-icon", href: "/logo.png", sizes: "512x512" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -111,6 +115,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "text/javascript",
         children:
           "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-P6K40WRVGG');",
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: BRAND.name,
+          alternateName: "Kelime Duellosu",
+          url: siteUrl("/"),
+          inLanguage: "tr",
+        }),
       },
     ],
   }),
