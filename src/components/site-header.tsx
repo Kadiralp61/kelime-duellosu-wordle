@@ -13,10 +13,11 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { to: "/oyunlar", label: "Oyunlar" },
-  { to: "/daily", label: "Günlük" },
+  { to: "/maraton", label: "Maraton" },
+  { to: "/daily", label: "G?nl?k" },
   { to: "/liderlik", label: "Liderlik" },
-  { to: "/magaza", label: "Mağaza" },
-  { to: "/kilavuz", label: "Kılavuz" },
+  { to: "/magaza", label: "Ma?aza" },
+  { to: "/kilavuz", label: "K?lavuz" },
 ];
 
 export function SiteHeader() {

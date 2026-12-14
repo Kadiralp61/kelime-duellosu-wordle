@@ -315,6 +315,10 @@ export const DAILY_WORDS: readonly string[] = [
   "BİÇİM",
 ];
 
+export function pickDailyTarget(day: string): string {
+  return DAILY_WORDS[hashString(day) % DAILY_WORDS.length];
+}
+
 export function getDailyWord(day: string): string {
   return DAILY_WORDS[hashString(day) % DAILY_WORDS.length];
 }

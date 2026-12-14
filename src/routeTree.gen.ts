@@ -14,6 +14,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as OyunlarRouteImport } from './routes/oyunlar'
 import { Route as NasilOynanirRouteImport } from './routes/nasil-oynanir'
+import { Route as MaratonRouteImport } from './routes/maraton'
 import { Route as MagazaRouteImport } from './routes/magaza'
 import { Route as LiderlikRouteImport } from './routes/liderlik'
 import { Route as KullanimSartlariRouteImport } from './routes/kullanim-sartlari'
@@ -48,6 +49,11 @@ const OyunlarRoute = OyunlarRouteImport.update({
 const NasilOynanirRoute = NasilOynanirRouteImport.update({
   id: '/nasil-oynanir',
   path: '/nasil-oynanir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaratonRoute = MaratonRouteImport.update({
+  id: '/maraton',
+  path: '/maraton',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MagazaRoute = MagazaRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
+  '/maraton': typeof MaratonRoute
   '/nasil-oynanir': typeof NasilOynanirRoute
   '/oyunlar': typeof OyunlarRoute
   '/profile': typeof ProfileRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
+  '/maraton': typeof MaratonRoute
   '/nasil-oynanir': typeof NasilOynanirRoute
   '/oyunlar': typeof OyunlarRoute
   '/profile': typeof ProfileRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/kullanim-sartlari': typeof KullanimSartlariRoute
   '/liderlik': typeof LiderlikRoute
   '/magaza': typeof MagazaRoute
+  '/maraton': typeof MaratonRoute
   '/nasil-oynanir': typeof NasilOynanirRoute
   '/oyunlar': typeof OyunlarRoute
   '/profile': typeof ProfileRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
+    | '/maraton'
     | '/nasil-oynanir'
     | '/oyunlar'
     | '/profile'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
+    | '/maraton'
     | '/nasil-oynanir'
     | '/oyunlar'
     | '/profile'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/kullanim-sartlari'
     | '/liderlik'
     | '/magaza'
+    | '/maraton'
     | '/nasil-oynanir'
     | '/oyunlar'
     | '/profile'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   KullanimSartlariRoute: typeof KullanimSartlariRoute
   LiderlikRoute: typeof LiderlikRoute
   MagazaRoute: typeof MagazaRoute
+  MaratonRoute: typeof MaratonRoute
   NasilOynanirRoute: typeof NasilOynanirRoute
   OyunlarRoute: typeof OyunlarRoute
   ProfileRoute: typeof ProfileRoute
@@ -260,6 +273,13 @@ declare module '@tanstack/react-router' {
       path: '/nasil-oynanir'
       fullPath: '/nasil-oynanir'
       preLoaderRoute: typeof NasilOynanirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maraton': {
+      id: '/maraton'
+      path: '/maraton'
+      fullPath: '/maraton'
+      preLoaderRoute: typeof MaratonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/magaza': {
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   KullanimSartlariRoute: KullanimSartlariRoute,
   LiderlikRoute: LiderlikRoute,
   MagazaRoute: MagazaRoute,
+  MaratonRoute: MaratonRoute,
   NasilOynanirRoute: NasilOynanirRoute,
   OyunlarRoute: OyunlarRoute,
   ProfileRoute: ProfileRoute,

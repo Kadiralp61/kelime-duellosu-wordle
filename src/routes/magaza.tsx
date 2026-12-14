@@ -31,6 +31,7 @@ const REASON_LABELS: Record<string, string> = {
   "weekly:daily": "Haftalık günlük ödülü",
   "weekly:duel": "Haftalık düello ödülü",
   "shop:streak_shield": "Seri kalkanı alımı",
+  "marathon:run": "Maraton ?d?l?",
 };
 
 function reasonLabel(reason: string): string {
