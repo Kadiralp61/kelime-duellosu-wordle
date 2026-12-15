@@ -107,7 +107,7 @@ function HomePage() {
   async function onJoin() {
     setErr(null);
     if (!userId) return navigate({ to: "/profile" });
-    const clean = trUpper(code).replace(/[^A-Z??????0-9]/g, "");
+    const clean = trUpper(code).replace(/[^A-Z\u00C7\u011E\u0130\u00D6\u015E\u00DC0-9]/g, "");
     if (clean.length < 4) return setErr("Oda kodu en az 4 karakter olmalı.");
     setLoading(true);
     try {
@@ -211,7 +211,7 @@ function HomePage() {
               </h2>
               <p className="mt-1 text-[13px] text-[#9E98A8] flex items-center gap-1.5">
                 Günün kelimesini bul
-                <span aria-hidden>??</span>
+                <span aria-hidden>✨</span>
               </p>
             </div>
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">

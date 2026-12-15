@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as UygulamaRouteImport } from './routes/uygulama'
 import { Route as SoloRouteImport } from './routes/solo'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -26,6 +27,11 @@ import { Route as DailyRouteImport } from './routes/daily'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RoomCodeRouteImport } from './routes/room.$code'
 
+const UygulamaRoute = UygulamaRouteImport.update({
+  id: '/uygulama',
+  path: '/uygulama',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SoloRoute = SoloRouteImport.update({
   id: '/solo',
   path: '/solo',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
 export interface FileRoutesByTo {
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
 export interface FileRoutesById {
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
 export interface FileRouteTypes {
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/uygulama'
     | '/room/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/uygulama'
     | '/room/$code'
   id:
     | '__root__'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/uygulama'
     | '/room/$code'
   fileRoutesById: FileRoutesById
 }
@@ -235,11 +247,19 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SoloRoute: typeof SoloRoute
+  UygulamaRoute: typeof UygulamaRoute
   RoomCodeRoute: typeof RoomCodeRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/uygulama': {
+      id: '/uygulama'
+      path: '/uygulama'
+      fullPath: '/uygulama'
+      preLoaderRoute: typeof UygulamaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/solo': {
       id: '/solo'
       path: '/solo'
@@ -371,6 +391,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SoloRoute: SoloRoute,
+  UygulamaRoute: UygulamaRoute,
   RoomCodeRoute: RoomCodeRoute,
 }
 export const routeTree = rootRouteImport

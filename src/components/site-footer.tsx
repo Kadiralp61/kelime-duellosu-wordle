@@ -1,4 +1,4 @@
-﻿import { Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { BRAND } from "@/config/brand";
 
 export function SiteFooter() {
@@ -14,6 +14,9 @@ export function SiteFooter() {
           </Link>
           <Link to="/liderlik" className="text-[#9E98A8] hover:text-white transition">
             Liderlik
+          </Link>
+          <Link to="/uygulama" className="text-[#9E98A8] hover:text-white transition">
+            Android Uygulama
           </Link>
           <Link to="/iletisim" className="text-[#9E98A8] hover:text-white transition">
             İletişim

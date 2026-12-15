@@ -7,12 +7,12 @@ export const Route = createFileRoute("/hakkimizda")({
       { title: pageTitle("Hakkımızda") },
       {
         name: "description",
-        content: `${BRAND.name}'nun hikayesi: Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimi.`,
+        content: `${BRAND.name} hakkında: Türkçe kelime severler için hazırlanmış modern bir Wordle deneyimi.`,
       },
       { property: "og:title", content: pageTitle("Hakkımızda") },
       {
         property: "og:description",
-        content: "Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimi.",
+        content: "Türkçe kelime severler için hazırlanmış modern bir Wordle deneyimi.",
       },
     ],
     links: [canonicalLink("/hakkimizda")],
@@ -24,14 +24,27 @@ function HakkimizdaPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl sm:text-4xl font-bold">Hakkımızda</h1>
-      <p className="mt-4 text-muted-foreground leading-relaxed">
-        {BRAND.name}, Türkçe kelime severler için tasarlanmış modern bir Wordle deneyimidir.
-        Amacımız arkadaşlarla ve tek başına oynanabilen, hızlı ve keyifli bir kelime oyunu sunmak.
-      </p>
-      <p className="mt-4 text-muted-foreground leading-relaxed">
-        Küçük bir ekip tarafından hazırlandık ve her gün yeni kelimeler, yeni modlar eklemek için
-        çalışıyoruz. Geri bildirimleriniz bize yol gösteriyor.
-      </p>
+      <div className="mt-6 space-y-4 text-muted-foreground leading-relaxed">
+        <p>
+          {BRAND.name}, Türkçe kelime severler için hazırlanmış modern bir Wordle deneyimidir. Amacımız; arkadaşlarla yarışabileceğin, günlük rutine ekleyebileceğin ve tek başına pratik yapabileceğin hızlı, temiz bir kelime oyunu sunmak.
+        </p>
+        <p>
+          Oyunda günlük kelime, arkadaşla düello, maraton ve tek kişilik pratik modları bulunur. Türkçe karakter desteği, mobil uyumlu arayüz ve adil sıralama mantığı üzerine odaklanıyoruz.
+        </p>
+        <p>
+          {BRAND.name} küçük bir ekip tarafından geliştiriliyor. Yeni modlar, kelime listesi iyileştirmeleri ve performans güncellemeleri düzenli olarak yayınlanır.
+        </p>
+        <h2 className="text-xl font-semibold text-foreground mt-6">Neye inanıyoruz?</h2>
+        <ul className="list-disc pl-5 space-y-2">
+          <li>Kelime oyunları basit ama kaliteli olmalı.</li>
+          <li>Türkçe karakterler ve Türkçe kelime hissi doğru olmalı.</li>
+          <li>Rekabet adil, ödüller şeffaf olmalı.</li>
+          <li>Oyuncu geri bildirimi ürünü şekillendirmeli.</li>
+        </ul>
+        <p>
+          Geri bildirimlerin bizim için değerli. Öneri veya hata bildirimi için <a className="text-foreground underline" href={`mailto:${BRAND.email}`}>{BRAND.email}</a> adresine yazabilirsin.
+        </p>
+      </div>
     </main>
   );
 }

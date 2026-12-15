@@ -30,7 +30,7 @@ export const Route = createFileRoute("/liderlik")({
 type Mode = "duel" | "daily" | "marathon";
 type Period = "weekly" | "all";
 
-const MEDALS = ["??", "??", "??"];
+const MEDALS = ["🥇", "🥈", "🥉"];
 
 function formatDay(day: string): string {
   const [y, m, d] = day.split("-");
@@ -103,7 +103,7 @@ function LeaderboardPage() {
     <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
       <div className="mx-auto max-w-3xl">
         <div className="text-center mb-6">
-          <h1 className="text-3xl sm:text-4xl font-bold">?? Liderlik Tablosu</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold">🏆 Liderlik Tablosu</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Haftalık yarış her pazartesi sıfırlanır; düello ve günlük ödülleri hafta kapanınca dağıtılır.
           </p>
@@ -150,7 +150,7 @@ function LeaderboardPage() {
 
         {isWeekly && data && (
           <p className="mb-3 text-center text-xs text-muted-foreground">
-            {formatDay(data.weekStart)} ? {formatShort(data.weekEnd)} ?{" "}
+            {formatDay(data.weekStart)} ? {formatShort(data.weekEnd)} ·{" "}
             {mode === "daily"
               ? "en az 3 gün katılım gerekir"
               : mode === "duel"
@@ -274,7 +274,7 @@ function LeaderboardPage() {
             <div className="space-y-3">
               {championWeeks.map(([week, awards]) => (
                 <div key={week} className="card-soft p-4">
-                  <p className="text-xs text-muted-foreground mb-2">{formatDay(week)} haftas?</p>
+                  <p className="text-xs text-muted-foreground mb-2">{formatDay(week)} haftası</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {(["daily", "duel"] as const).map((awardMode) => {
                       const list = awards.filter((a) => a.mode === awardMode).sort((a, b) => a.rank - b.rank);
@@ -288,7 +288,7 @@ function LeaderboardPage() {
                                 <span className="truncate">{MEDALS[a.rank - 1] ?? `${a.rank}.`} {a.display_name}</span>
                                 <span className="text-muted-foreground shrink-0">
                                   {a.gold_reward > 0 && `+${a.gold_reward} altın`}
-                                  {a.shield_reward > 0 && ` ? +${a.shield_reward} kalkan`}
+                                  {a.shield_reward > 0 && ` · +${a.shield_reward} kalkan`}
                                 </span>
                               </li>
                             ))}
@@ -303,8 +303,28 @@ function LeaderboardPage() {
           </div>
         )}
 
+        <div className="mt-8 card-soft p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#7ED7A6]/30 bg-[#7ED7A6]/10 px-3 py-1 text-[11px] font-bold text-[#A7E8C5]">
+                <span aria-hidden="true">📱</span> Mobil
+              </p>
+              <h2 className="mt-3 text-lg font-bold text-white">Kelime Düellosu Mobilde</h2>
+              <p className="mt-1 text-sm text-[#9E98A8]">
+                Android cihazında da oyna. APK dosyasını resmi indirme sayfasından güvenle indirebilirsin.
+              </p>
+            </div>
+            <Link
+              to="/uygulama"
+              className="inline-flex items-center justify-center rounded-2xl bg-[#7ED7A6] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shrink-0"
+            >
+              Android’de İndir
+            </Link>
+          </div>
+        </div>
+
         <div className="mt-6 text-center">
-          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">? Ana sayfa</Link>
+          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Ana sayfa</Link>
         </div>
       </div>
     </main>
