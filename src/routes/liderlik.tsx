@@ -303,26 +303,6 @@ function LeaderboardPage() {
           </div>
         )}
 
-        <div className="mt-8 card-soft p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#7ED7A6]/30 bg-[#7ED7A6]/10 px-3 py-1 text-[11px] font-bold text-[#A7E8C5]">
-                <span aria-hidden="true">📱</span> Mobil
-              </p>
-              <h2 className="mt-3 text-lg font-bold text-white">Kelime Düellosu Mobilde</h2>
-              <p className="mt-1 text-sm text-[#9E98A8]">
-                Android cihazında da oyna. APK dosyasını resmi indirme sayfasından güvenle indirebilirsin.
-              </p>
-            </div>
-            <Link
-              to="/uygulama"
-              className="inline-flex items-center justify-center rounded-2xl bg-[#7ED7A6] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shrink-0"
-            >
-              Android’de İndir
-            </Link>
-          </div>
-        </div>
-
         <div className="mt-6 text-center">
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Ana sayfa</Link>
         </div>
