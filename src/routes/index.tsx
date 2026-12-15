@@ -477,11 +477,11 @@ function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-[#7ED7A6]/30 bg-[#7ED7A6]/10 px-3 py-1 text-[11px] font-bold text-[#A7E8C5]">
-                <span aria-hidden="true">??</span> Mobil
+                <span aria-hidden="true">📱</span> Mobil
               </p>
-              <h2 className="mt-3 text-lg font-bold text-white">Kelime D?ellosu Mobilde</h2>
+              <h2 className="mt-3 text-lg font-bold text-white">Kelime Düellosu Mobilde</h2>
               <p className="mt-1 text-sm text-[#9E98A8]">
-                Android cihaz?nda da oyna. APK dosyas?n? resmi indirme sayfas?ndan g?venle indirebilirsin.
+                Android cihazında da oyna. APK dosyasını resmi indirme sayfasından güvenle indirebilirsin.
               </p>
             </div>
             <Link

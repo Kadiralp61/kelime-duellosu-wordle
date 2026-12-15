@@ -8,17 +8,19 @@ export const Route = createFileRoute("/uygulama")({
       { title: pageTitle("Android Uygulama") },
       {
         name: "description",
-        content: `${BRAND.name} Android uygulamas?n? indir. G?venli APK, kurulum bilgileri ve s?r?m notlar?.`,
+        content: `${BRAND.name} Android uygulamasını indir. Güvenli APK, kurulum bilgileri ve sürüm notları.`,
       },
       { property: "og:title", content: pageTitle("Android Uygulama") },
-      { property: "og:description", content: `${BRAND.name} Android uygulamas?n? g?venle indir.` },
+      { property: "og:description", content: `${BRAND.name} Android uygulamasını güvenle indir.` },
     ],
     links: [canonicalLink("/uygulama")],
   }),
   component: UygulamaPage,
 });
 
-const APK_URL = "https://github.com/Kadiralp61/kelime-duellosu-app/releases/latest";
+// Not: APK dosyasını GitHub Releases'a yükleyince bu link doğrudan indirmeyi açar.
+const APK_URL = "https://github.com/Kadiralp61/kelime-duellosu-app/releases/latest/download/kelime-duellosu.apk";
+const RELEASES_URL = "https://github.com/Kadiralp61/kelime-duellosu-app/releases";
 const APK_SHA256 = "9F6D3DF5ACF15BA1CEC473355F4C91577FC243774A20B19A91FCB4368D973CC0";
 
 function UygulamaPage() {
@@ -32,7 +34,7 @@ function UygulamaPage() {
           </p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-bold text-white">{BRAND.name} Mobilde</h1>
           <p className="mt-2 text-sm text-[#9E98A8]">
-            {BRAND.name}&apos;nu Android telefonunda da oynayabilirsin. APK dosyas?n? resmi da??t?m ba?lant?s?ndan indirebilirsin.
+            {BRAND.name}&apos;nu Android telefonunda da oynayabilirsin. APK dosyasını resmi dağıtım bağlantısından indirebilirsin.
           </p>
         </div>
 
@@ -40,33 +42,33 @@ function UygulamaPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold text-white">Android APK</h2>
-              <p className="mt-1 text-sm text-[#9E98A8]">S?r?m: g?ncel yay?n ? Boyut: ~10.3 MB ? Android 8.0+ ?nerilir</p>
+              <p className="mt-1 text-sm text-[#9E98A8]">Sürüm: güncel yayın · Boyut: ~10.3 MB · Android 8.0+ önerilir</p>
             </div>
             <a
               href={APK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7ED7A6] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition"
             >
               <Download className="h-4 w-4" />
-              APK ?ndir
+              APK İndir
             </a>
           </div>
           <p className="mt-4 text-xs text-[#9E98A8] leading-relaxed">
-            ?ndirme ba?lant?s? GitHub Releases ?zerinden resmi s?r?m? a?ar. Yaln?zca bu sayfadaki resmi ba?lant?y? kullan.
+            İndirme bağlantısı GitHub Releases üzerinden resmi sürümü açar. Yalnızca bu sayfadaki resmi bağlantıyı kullan.
+            {" "}
+            <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className="text-white underline">Tüm sürümler</a>
           </p>
         </section>
 
         <section className="card-soft p-5 sm:p-6">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#7ED7A6]" />
-            G?venli kurulum
+            Güvenli kurulum
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-[#CFC9D8] list-disc pl-5">
-            <li>APK&apos;y? yaln?zca bu sayfadaki resmi GitHub ba?lant?s?ndan indir.</li>
-            <li>Kurulumdan ?nce dosya ad?n?n <span className="text-white font-medium">kelime-duellosu.apk</span> oldu?undan emin ol.</li>
-            <li>Android &quot;Bilinmeyen uygulamalar&quot; izni isteyebilir; yaln?zca g?vendi?in kayna?a izin ver.</li>
-            <li>Play Protect uyar? g?sterirse, dosyay? resmi kaynaktan indirdi?ini kontrol et.</li>
+            <li>APK&apos;yı yalnızca bu sayfadaki resmi GitHub bağlantısından indir.</li>
+            <li>Kurulumdan önce dosya adının <span className="text-white font-medium">kelime-duellosu.apk</span> olduğundan emin ol.</li>
+            <li>Android &quot;Bilinmeyen uygulamalar&quot; izni isteyebilir; yalnızca güvendiğin kaynağa izin ver.</li>
+            <li>Play Protect uyarı gösterirse, dosyayı resmi kaynaktan indirdiğini kontrol et.</li>
           </ul>
           <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <p className="text-[11px] uppercase tracking-wider text-[#9E98A8]">SHA-256</p>
@@ -80,14 +82,14 @@ function UygulamaPage() {
             Notlar
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-[#CFC9D8] list-disc pl-5">
-            <li>Uygulama web s?r?m?ndeki hesab?nla ayn? deneyimi sunar.</li>
-            <li>G?ncellemeler i?in bu sayfay? kontrol edebilirsin.</li>
-            <li>Sorun ya?arsan <Link to="/iletisim" className="text-white underline">?leti?im</Link> sayfas?ndan bize yaz.</li>
+            <li>Uygulama web sürümündeki hesabınla aynı deneyimi sunar.</li>
+            <li>Güncellemeler için bu sayfayı kontrol edebilirsin.</li>
+            <li>Sorun yaşarsan <Link to="/iletisim" className="text-white underline">İletişim</Link> sayfasından bize yaz.</li>
           </ul>
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <Link to="/nasil-oynanir" className="inline-flex items-center rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/8 transition">Nas?l oynan?r</Link>
+          <Link to="/nasil-oynanir" className="inline-flex items-center rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/8 transition">Nasıl oynanır</Link>
           <Link to="/gizlilik" className="inline-flex items-center rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/8 transition">Gizlilik</Link>
           <Link to="/" className="inline-flex items-center rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/8 transition">Ana sayfa</Link>
         </div>
