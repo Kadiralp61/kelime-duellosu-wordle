@@ -14,6 +14,7 @@ import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { BottomNav } from "../components/bottom-nav";
 import { BRAND, pageTitle, siteUrl } from "../config/brand";
+import { useUiSound } from "../hooks/use-ui-sound";
 
 function NotFoundComponent() {
   return (
@@ -97,6 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/favicon-48x48.png", type: "image/png", sizes: "48x48" },
       { rel: "icon", href: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
       { rel: "icon", href: "/favicon-192x192.png", type: "image/png", sizes: "192x192" },
@@ -151,6 +153,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useUiSound();
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Menu, X, User, Coins } from "lucide-react";
+import { Menu, X, User, Coins, Volume2, VolumeX } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { BRAND } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile } from "@/lib/profile.functions";
+import { isSoundEnabled, setSoundEnabled, SOUND_CHANGE_EVENT } from "@/lib/ui-sound";
 
 interface NavItem {
   to: string;
@@ -23,7 +24,15 @@ const navItems: NavItem[] = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [gold, setGold] = useState<number | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
   const fetchProfile = useServerFn(getMyProfile);
+
+  useEffect(() => {
+    const syncSound = () => setSoundOn(isSoundEnabled());
+    syncSound();
+    window.addEventListener(SOUND_CHANGE_EVENT, syncSound);
+    return () => window.removeEventListener(SOUND_CHANGE_EVENT, syncSound);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -84,6 +93,18 @@ export function SiteHeader() {
             </Link>
           )}
 
+          <button
+            type="button"
+            data-no-ui-sound
+            onClick={() => setSoundEnabled(!soundOn)}
+            aria-label={soundOn ? "Ses efektlerini kapat" : "Ses efektlerini aç"}
+            aria-pressed={soundOn}
+            title={soundOn ? "Ses efektlerini kapat" : "Ses efektlerini aç"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
+          >
+            {soundOn ? <Volume2 className="h-4.5 w-4.5" /> : <VolumeX className="h-4.5 w-4.5" />}
+          </button>
+
           <Link
             to="/profile"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
@@ -103,6 +124,17 @@ export function SiteHeader() {
               {gold.toLocaleString("tr-TR")}
             </Link>
           )}
+          <button
+            type="button"
+            data-no-ui-sound
+            onClick={() => setSoundEnabled(!soundOn)}
+            aria-label={soundOn ? "Ses efektlerini kapat" : "Ses efektlerini aç"}
+            aria-pressed={soundOn}
+            title={soundOn ? "Ses efektlerini kapat" : "Ses efektlerini aç"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#25202E] text-white/90 hover:bg-white/10 transition"
+          >
+            {soundOn ? <Volume2 className="h-4.5 w-4.5" /> : <VolumeX className="h-4.5 w-4.5" />}
+          </button>
           <button
             type="button"
             aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
