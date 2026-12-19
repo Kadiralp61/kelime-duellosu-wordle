@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { useRouterState } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
 import { SiteHeader } from "../components/site-header";
@@ -151,18 +152,29 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function isGameRoute(pathname: string) {
+  return (
+    pathname === "/daily" ||
+    pathname === "/solo" ||
+    pathname === "/maraton" ||
+    pathname.startsWith("/room/")
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useUiSound();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const game = isGameRoute(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-screen flex-col">
+      <div className={game ? "flex h-[100dvh] flex-col overflow-hidden" : "flex min-h-screen flex-col"}>
         <SiteHeader />
-        <div className="flex-1 pb-24 md:pb-0">
+        <div className={game ? "min-h-0 flex-1 overflow-hidden" : "flex-1 pb-24 md:pb-0"}>
           <Outlet />
         </div>
-        <SiteFooter />
+        {!game && <SiteFooter />}
         <BottomNav />
       </div>
     </QueryClientProvider>

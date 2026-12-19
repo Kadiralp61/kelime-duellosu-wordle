@@ -120,11 +120,25 @@ function HomePage() {
     }
   }
 
-  function scrollToSlide(index: number) {
+  function getCardsPerPage() {
+    if (typeof window === "undefined") return 1;
+    return window.innerWidth >= 1024 ? 2 : 1;
+  }
+
+  function getPageCount() {
+    const el = carouselRef.current;
+    const total = el?.children.length ?? slides.length;
+    return Math.max(1, Math.ceil(total / getCardsPerPage()));
+  }
+
+  function scrollToPage(page: number) {
     const el = carouselRef.current;
     if (!el) return;
-    const clamped = Math.max(0, Math.min(index, el.children.length - 1));
-    const child = el.children.item(clamped) as HTMLElement | null;
+    const perPage = getCardsPerPage();
+    const totalPages = Math.max(1, Math.ceil(el.children.length / perPage));
+    const clamped = Math.max(0, Math.min(page, totalPages - 1));
+    const childIndex = Math.min(clamped * perPage, el.children.length - 1);
+    const child = el.children.item(childIndex) as HTMLElement | null;
     if (!child) return;
     el.scrollTo({ left: child.offsetLeft - 16, behavior: "smooth" });
     setActiveSlide(clamped);
@@ -135,17 +149,21 @@ function HomePage() {
     if (!el) return;
     const children = Array.from(el.children) as HTMLElement[];
     if (children.length === 0) return;
-    const left = el.scrollLeft + 40;
-    let nearest = 0;
+    const perPage = getCardsPerPage();
+    const totalPages = Math.max(1, Math.ceil(children.length / perPage));
+    const left = el.scrollLeft + 24;
+    let nearestPage = 0;
     let min = Number.POSITIVE_INFINITY;
-    children.forEach((child, i) => {
+    for (let page = 0; page < totalPages; page++) {
+      const childIndex = Math.min(page * perPage, children.length - 1);
+      const child = children[childIndex];
       const d = Math.abs(child.offsetLeft - left);
       if (d < min) {
         min = d;
-        nearest = i;
+        nearestPage = page;
       }
-    });
-    setActiveSlide(nearest);
+    }
+    setActiveSlide(nearestPage);
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -232,8 +250,8 @@ function HomePage() {
             <div className="hidden sm:flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Önceki mod"
-                onClick={() => scrollToSlide(activeSlide - 1)}
+                aria-label="Önceki modlar"
+                onClick={() => scrollToPage(activeSlide - 1)}
                 disabled={activeSlide === 0}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#25202E] text-[#CFC9D8] hover:bg-white/8 hover:text-white transition disabled:opacity-35 disabled:pointer-events-none"
               >
@@ -241,9 +259,9 @@ function HomePage() {
               </button>
               <button
                 type="button"
-                aria-label="Sonraki mod"
-                onClick={() => scrollToSlide(activeSlide + 1)}
-                disabled={activeSlide === slides.length - 1}
+                aria-label="Sonraki modlar"
+                onClick={() => scrollToPage(activeSlide + 1)}
+                disabled={activeSlide >= getPageCount() - 1}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#25202E] text-[#CFC9D8] hover:bg-white/8 hover:text-white transition disabled:opacity-35 disabled:pointer-events-none"
               >
                 <ChevronRight className="h-4.5 w-4.5" />
@@ -270,13 +288,13 @@ function HomePage() {
             onPointerLeave={endDrag}
             onPointerCancel={endDrag}
             onClickCapture={onCarouselClickCapture}
-            className={`flex gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab"}`}
+            className={`flex gap-4 lg:gap-6 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab"}`}
           >
             {/* Kart 1: Maraton */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[62%] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#4a2e1a_0%,#6a3a1f_45%,#8a4a1f_100%)] p-5 sm:p-7 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
+            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#4a2e1a_0%,#6a3a1f_45%,#8a4a1f_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#F5B027]/10 blur-2xl" />
-              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-5">
-                <div className="flex-1 flex flex-col">
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FFD38A]">{slides[0].eyebrow}</p>
                   <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[0].title}</h3>
                   <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#F3E2CC] max-w-[280px]">{slides[0].desc}</p>
@@ -284,7 +302,10 @@ function HomePage() {
                     <span className="rounded-full bg-black/20 border border-white/10 px-2.5 py-1 text-[#F7E7D3]">2.5 dk / 2 dk</span>
                     <span className="rounded-full bg-black/20 border border-white/10 px-2.5 py-1 text-[#F7E7D3]">Aşama aşama zorlaşır</span>
                   </div>
-                  <div className="mt-auto pt-6">
+                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
+                    <MarathonArt />
+                  </div>
+                  <div className="mt-auto pt-2 sm:pt-6">
                     <Link
                       to="/maraton"
                       className="inline-flex items-center gap-2 rounded-2xl bg-[#F5B027] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shadow-[0_10px_24px_rgba(245,176,39,0.25)]"
@@ -294,22 +315,25 @@ function HomePage() {
                     </Link>
                   </div>
                 </div>
-                <div className="flex sm:w-[220px] items-center justify-center py-2">
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
                   <MarathonArt />
                 </div>
               </div>
             </article>
 
             {/* Kart 2: Düello */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[62%] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-7 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
+            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#A68DF0]/10 blur-2xl" />
-              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-5">
-                <div className="flex-1 flex flex-col">
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#CBB7FF]">{slides[1].eyebrow}</p>
                   <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[1].title}</h3>
                   <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D1CDD9] max-w-[280px]">{slides[1].desc}</p>
 
-                  <div className="mt-auto pt-6 space-y-3">
+                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
+                    <DuelArt />
+                  </div>
+                  <div className="mt-auto pt-2 sm:pt-6 space-y-3">
                     {ready && userId ? (
                       <>
                         <button
@@ -352,64 +376,84 @@ function HomePage() {
                   </div>
                 </div>
 
-                <div className="flex sm:w-[220px] items-center justify-center py-2">
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
                   <DuelArt />
                 </div>
               </div>
             </article>
 
             {/* Kart 3: Günlük */}
-            <article className="snap-start shrink-0 w-[78%] sm:w-[58%] lg:w-[46%] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
+            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#F5B027]/10 blur-2xl" />
-              <div className="relative flex h-full flex-col">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F7CC72]">{slides[2].eyebrow}</p>
-                <h3 className="mt-3 text-3xl font-extrabold text-white leading-tight">{slides[2].title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#E8DCCB] max-w-[260px]">{slides[2].desc}</p>
-                <div className="mt-6 flex justify-center">
-                  <DailyArt />
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F7CC72]">{slides[2].eyebrow}</p>
+                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[2].title}</h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#E8DCCB] max-w-[280px]">{slides[2].desc}</p>
+                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
+                    <DailyArt />
+                  </div>
+                  <div className="mt-auto pt-2 sm:pt-6">
+                    <Link
+                      to="/daily"
+                      className="inline-flex items-center gap-2 rounded-2xl bg-[#F5B027] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shadow-[0_10px_24px_rgba(245,176,39,0.25)]"
+                    >
+                      <CalendarDays className="h-4 w-4" />
+                      {slides[2].action}
+                    </Link>
+                  </div>
                 </div>
-                <div className="mt-auto pt-6">
-                  <Link
-                    to="/daily"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[#F5B027] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shadow-[0_10px_24px_rgba(245,176,39,0.25)]"
-                  >
-                    <CalendarDays className="h-4 w-4" />
-                    {slides[2].action}
-                  </Link>
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
+                  <DailyArt />
                 </div>
               </div>
             </article>
 
             {/* Kart 4: Tek kişilik */}
-            <article className="snap-start shrink-0 w-[78%] sm:w-[58%] lg:w-[46%] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[340px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
+            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#7ED7A6]/10 blur-2xl" />
-              <div className="relative flex h-full flex-col">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7E8C5]">{slides[3].eyebrow}</p>
-                <h3 className="mt-3 text-3xl font-extrabold text-white leading-tight">{slides[3].title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#D7EAE1] max-w-[260px]">{slides[3].desc}</p>
-                <div className="mt-6 flex justify-center">
-                  <SoloArt />
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7E8C5]">{slides[3].eyebrow}</p>
+                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[3].title}</h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D7EAE1] max-w-[280px]">{slides[3].desc}</p>
+                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
+                    <SoloArt />
+                  </div>
+                  <div className="mt-auto pt-2 sm:pt-6">
+                    <Link
+                      to="/solo"
+                      className="inline-flex items-center gap-2 rounded-2xl border border-[#7ED7A6]/35 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white hover:bg-white/[0.1] transition"
+                    >
+                      <UserRound className="h-4 w-4 text-[#A7E8C5]" />
+                      {slides[3].action}
+                    </Link>
+                  </div>
                 </div>
-                <div className="mt-auto pt-6">
-                  <Link
-                    to="/solo"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-[#7ED7A6]/35 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white hover:bg-white/[0.1] transition"
-                  >
-                    <UserRound className="h-4 w-4 text-[#A7E8C5]" />
-                    {slides[3].action}
-                  </Link>
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
+                  <SoloArt />
                 </div>
               </div>
             </article>
           </div>
 
           {/* Pagination dots */}
-          <div className="mt-3 flex items-center justify-center gap-2">
+          <div className="mt-3 flex items-center justify-center gap-2 lg:hidden">
             {slides.map((s, i) => (
               <button
                 key={s.key}
                 aria-label={`${s.title} kartına git`}
-                onClick={() => scrollToSlide(i)}
+                onClick={() => scrollToPage(i)}
+                className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#A68DF0]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
+              />
+            ))}
+          </div>
+          <div className="mt-3 hidden lg:flex items-center justify-center gap-2">
+            {["Maraton ve Düello", "Günlük ve Tek Kişilik"].map((label, i) => (
+              <button
+                key={label}
+                aria-label={`${label} sayfasına git`}
+                onClick={() => scrollToPage(i)}
                 className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#A68DF0]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
               />
             ))}
@@ -501,7 +545,7 @@ function HomePage() {
 
 function MarathonArt() {
   return (
-    <div className="relative w-[180px] h-[180px] sm:w-[210px] sm:h-[210px]">
+    <div className="relative w-[150px] h-[150px] sm:w-[190px] sm:h-[190px] lg:w-[210px] lg:h-[210px] shrink-0">
       <div className="absolute inset-0 rounded-full bg-[#F5B027]/12 blur-2xl" />
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-[-10deg]">
         <div className="grid grid-cols-3 gap-2">
@@ -522,13 +566,13 @@ function MarathonArt() {
 
 function DuelArt() {
   return (
-    <div className="relative w-[180px] h-[180px] sm:w-[210px] sm:h-[210px]">
+    <div className="relative w-[150px] h-[150px] sm:w-[190px] sm:h-[190px] lg:w-[210px] lg:h-[210px] shrink-0">
       <div className="absolute inset-0 rounded-full bg-[#A68DF0]/10 blur-2xl" />
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-[-18deg]">
         <div className="grid grid-cols-2 gap-2">
           <Tile color="#A68DF0" letter="D" />
-          <Tile color="#F5B027" letter="?" />
-          <Tile color="#F5B027" letter="E" />
+          <Tile color="#F5B027" letter="Ü" dark />
+          <Tile color="#F5B027" letter="E" dark />
           <Tile color="#E8E6EE" letter="L" dark />
         </div>
       </div>
@@ -548,10 +592,10 @@ function DailyArt() {
       <div className="absolute inset-0 rounded-full bg-[#F5B027]/10 blur-2xl" />
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid grid-cols-3 gap-2 rotate-[-6deg]">
         <Tile color="#538d4e" letter="G" />
-        <Tile color="#b59f3b" letter="?" />
+        <Tile color="#b59f3b" letter="Ü" />
         <Tile color="#3a3a3c" letter="N" />
       </div>
-      <div className="absolute -top-1 right-4 rounded-2xl bg-[#F5B027] p-3 text-[#18141E] shadow-lg">
+      <div className="absolute -top-4 right-2 sm:-top-3 sm:right-3 rounded-2xl bg-[#F5B027] p-3 text-[#18141E] shadow-lg z-10">
         <CalendarDays className="h-6 w-6" />
       </div>
     </div>

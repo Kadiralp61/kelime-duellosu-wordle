@@ -150,7 +150,7 @@ function LeaderboardPage() {
 
         {isWeekly && data && (
           <p className="mb-3 text-center text-xs text-muted-foreground">
-            {formatDay(data.weekStart)} ? {formatShort(data.weekEnd)} ·{" "}
+            {formatDay(data.weekStart)} – {formatShort(data.weekEnd)} ·{" "}
             {mode === "daily"
               ? "en az 3 gün katılım gerekir"
               : mode === "duel"

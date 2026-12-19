@@ -8,8 +8,18 @@ const items = [
   { to: "/kilavuz", label: "Kılavuz", icon: BookOpen, exact: true },
 ] as const;
 
+function isGameRoute(pathname: string) {
+  return (
+    pathname === "/daily" ||
+    pathname === "/solo" ||
+    pathname === "/maraton" ||
+    pathname.startsWith("/room/")
+  );
+}
+
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  if (isGameRoute(pathname)) return null;
 
   return (
     <div className="md:hidden fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">

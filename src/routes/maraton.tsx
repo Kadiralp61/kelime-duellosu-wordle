@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { pageTitle, canonicalLink, BRAND } from "@/config/brand";
 import { describeError } from "@/lib/messages";
 import { Clock3, Coins, Flag, Flame, Play, RotateCcw, Trophy } from "lucide-react";
+import { ConfettiBurst } from "@/components/confetti-burst";
 
 const MAX_GUESSES = 6;
 const MAX_REWARDED_STAGES = 15;
@@ -317,7 +318,7 @@ function MarathonPage() {
   // Idle screen
   if (status === "idle") {
     return (
-      <main className="min-h-screen px-4 py-10 pt-20">
+      <main className="min-h-full px-4 py-10 pt-20">
         <div className="mx-auto max-w-lg card-soft p-7 sm:p-8 text-center animate-fade-in">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5B027]/15 text-[#F5B027]">
             <Flame className="h-7 w-7" />
@@ -368,7 +369,7 @@ function MarathonPage() {
   if (ended) {
     const reason = status === "timeout" ? "Süre doldu" : "Hakların bitti";
     return (
-      <main className="min-h-screen px-4 py-10 pt-20">
+      <main className="min-h-full px-4 py-10 pt-20 overflow-y-auto">
         <div className="mx-auto max-w-lg card-soft p-7 sm:p-8 text-center animate-fade-in">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/8 text-[#F5B027]">
             <Flag className="h-7 w-7" />
@@ -446,7 +447,8 @@ function MarathonPage() {
   const showStageClear = status === "won_stage";
 
   return (
-    <main className="min-h-screen px-4 py-6 pt-16 sm:pt-20">
+    <main className="h-full min-h-0 overflow-y-auto px-4 py-4 pt-4 sm:pt-6 relative">
+      <ConfettiBurst show={status === "won_stage"} />
       <div className="mx-auto max-w-xl">
         {/* Top bar */}
         <div className="mb-4 flex items-center justify-between gap-3">

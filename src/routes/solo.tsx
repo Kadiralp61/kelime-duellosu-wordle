@@ -10,6 +10,7 @@ import {
 } from "@/lib/game";
 import { pickWord, type Difficulty, type WordLength } from "@/lib/solo-words";
 import { pageTitle, canonicalLink } from "@/config/brand";
+import { ConfettiBurst } from "@/components/confetti-burst";
 
 const SOLO_MAX_GUESSES = 6;
 const SOLO_DESCRIPTION =
@@ -37,6 +38,7 @@ function SoloPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [current, setCurrent] = useState("");
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
+  const won = status === "won";
   const [flipRow, setFlipRow] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -147,7 +149,7 @@ function SoloPage() {
 
   if (!length) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4 py-10 pt-20">
+      <main className="min-h-full flex items-center justify-center px-4 py-10 pt-20">
         <div className="w-full max-w-md card-soft p-8 text-center animate-fade-in">
           <h1 className="text-3xl font-bold">Tek Kişilik Mod</h1>
           <p className="text-sm text-muted-foreground mt-2">
@@ -204,7 +206,8 @@ function SoloPage() {
   }
 
   return (
-    <main className="min-h-screen px-4 py-8 pt-20 sm:pt-24">
+    <main className="h-full min-h-0 overflow-y-auto px-4 py-4 pt-6 sm:pt-8 relative">
+      <ConfettiBurst show={won} />
       <header className="max-w-2xl mx-auto flex items-center justify-between mb-6">
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← Çık
@@ -219,7 +222,7 @@ function SoloPage() {
           onClick={() => startGame(length, difficulty, target)}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
-          Yeni ↻
+          Yeni Tur
         </button>
       </header>
 

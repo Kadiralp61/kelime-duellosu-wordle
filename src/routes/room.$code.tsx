@@ -24,6 +24,7 @@ import {
   type LetterResult,
 } from "@/lib/game";
 import { describeError } from "@/lib/messages";
+import { ConfettiBurst } from "@/components/confetti-burst";
 
 export const Route = createFileRoute("/room/$code")({
   head: () => ({
@@ -122,7 +123,7 @@ function RoomPage() {
 
   if (error && !state) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4">
+      <main className="min-h-full flex items-center justify-center p-4">
         <div className="card-soft p-8 text-center max-w-sm">
           <h1 className="text-xl font-bold">Bir sorun oluştu</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
@@ -136,7 +137,7 @@ function RoomPage() {
 
   if (!state) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
+      <main className="min-h-full flex items-center justify-center">
         <span className="text-muted-foreground">Yükleniyor…</span>
       </main>
     );
@@ -144,7 +145,7 @@ function RoomPage() {
 
   if (!state.room) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-4">
+      <main className="min-h-full flex items-center justify-center p-4">
         <div className="card-soft p-8 text-center max-w-sm">
           <h1 className="text-xl font-bold">Oda bulunamadı</h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -168,7 +169,7 @@ function RoomPage() {
   if (me === 0) {
     const canJoin = room.status === "waiting";
     return (
-      <main className="min-h-screen flex items-center justify-center p-4">
+      <main className="min-h-full flex items-center justify-center p-4">
         <div className="card-soft p-8 text-center max-w-sm">
           <div className="text-4xl">🎟️</div>
           <h1 className="mt-3 text-xl font-bold">
@@ -211,7 +212,7 @@ function RoomPage() {
   }
 
   return (
-    <main className="min-h-screen px-4 py-8 pt-20 sm:pt-24">
+    <main className="h-full min-h-0 overflow-y-auto px-4 py-6 pt-6 sm:pt-8">
       <header className="max-w-5xl mx-auto flex items-center justify-between mb-6">
         <button onClick={exitRoom} className="text-sm text-muted-foreground hover:text-foreground">
           ← Çık
@@ -257,7 +258,7 @@ function RoomPage() {
 
 function AuthGate({ code }: { code: string }) {
   return (
-    <main className="min-h-screen flex items-center justify-center p-4">
+    <main className="min-h-full flex items-center justify-center p-4">
       <div className="card-soft p-8 text-center max-w-sm">
         <div className="text-4xl">🔐</div>
         <h1 className="mt-3 text-xl font-bold">Giriş yapmalısın</h1>
@@ -751,8 +752,10 @@ function EndCard({
     onExit();
   }
 
+  const winnerNum = room.winner === "1" ? 1 : room.winner === "2" ? 2 : null;
   return (
-    <div className="mt-8 card-soft p-6 max-w-md mx-auto text-center animate-fade-in">
+    <div className="mt-8 card-soft p-6 max-w-md mx-auto text-center animate-fade-in relative overflow-hidden">
+      <ConfettiBurst show={me === winnerNum} />
       <div className="text-3xl mb-2">{room.winner === "draw" ? "🤝" : iWon ? "🏆" : "🎯"}</div>
 
       <div className="text-sm text-muted-foreground">Gizli kelimeler:</div>

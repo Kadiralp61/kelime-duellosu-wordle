@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.{ts,tsx,js,jsx,mjs,cjs,css,scss,html,md,json,yml,yaml,xml,svg,txt} text working-tree-encoding=UTF-8
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

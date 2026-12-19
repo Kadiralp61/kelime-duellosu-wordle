@@ -7,6 +7,7 @@ import { parseResult, trUpper, WORD_LEN, type LetterResult } from "@/lib/game";
 import { describeError } from "@/lib/messages";
 import { DailyStatsModal } from "@/components/daily-stats-modal";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
+import { ConfettiBurst } from "@/components/confetti-burst";
 
 export const Route = createFileRoute("/daily")({
   head: () => ({
@@ -149,14 +150,15 @@ function DailyPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center text-slate-400">
+      <main className="min-h-full flex items-center justify-center text-slate-400">
         Yükleniyor…
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-between p-4 relative">
+    <div className="h-full min-h-0 overflow-hidden bg-slate-950 text-white flex flex-col items-center justify-between p-3 sm:p-4 relative">
+      <ConfettiBurst show={modalOpen && won} />
       <div className="w-full max-w-lg flex items-center justify-between mt-2 mb-4">
         <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
           ← Ana Sayfa
