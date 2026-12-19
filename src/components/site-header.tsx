@@ -24,6 +24,7 @@ const navItems: NavItem[] = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [gold, setGold] = useState<number | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const fetchProfile = useServerFn(getMyProfile);
 
@@ -41,7 +42,10 @@ export function SiteHeader() {
       if (!mounted || !data.session?.user.id) return;
       try {
         const p = await fetchProfile();
-        if (mounted) setGold(p.wallet.gold);
+        if (mounted) {
+          setGold(p.wallet.gold);
+          setAvatarUrl(p.profile.avatar_url ?? null);
+        }
       } catch {
         // Header badge is best-effort.
       }
@@ -107,10 +111,14 @@ export function SiteHeader() {
 
           <Link
             to="/profile"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
+            className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
             aria-label="Profil"
           >
-            <User className="h-4.5 w-4.5" />
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+            ) : (
+              <User className="h-4.5 w-4.5" />
+            )}
           </Link>
         </div>
 
@@ -124,6 +132,17 @@ export function SiteHeader() {
               {gold.toLocaleString("tr-TR")}
             </Link>
           )}
+          <Link
+            to="/profile"
+            className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#25202E] border border-white/10 text-white/90 hover:bg-white/10 transition"
+            aria-label="Profil"
+          >
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+            ) : (
+              <User className="h-4.5 w-4.5" />
+            )}
+          </Link>
           <button
             type="button"
             data-no-ui-sound

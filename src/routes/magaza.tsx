@@ -3,7 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { buyStreakShield, getMyWallet, type WalletPayload } from "@/lib/wallet.functions";
+import { buyAvatar, equipAvatar, getMyAvatarState, type AvatarState } from "@/lib/avatar.functions";
+import { AVATARS } from "@/config/avatars";
 import { describeError } from "@/lib/messages";
+import { playUiSound } from "@/lib/ui-sound";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
 
 export const Route = createFileRoute("/magaza")({
@@ -12,7 +15,7 @@ export const Route = createFileRoute("/magaza")({
       { title: pageTitle("Mağaza") },
       {
         name: "description",
-        content: `${BRAND.name} mağazası: altınlarını seri kalkanına dönüştür, günlük serini koru.`,
+        content: `${BRAND.name} mağazası: altınlarınla seri kalkanı ve avatar aç, serini koru.`,
       },
       { property: "og:title", content: pageTitle("Mağaza") },
       { name: "robots", content: "noindex" },
@@ -31,6 +34,7 @@ const REASON_LABELS: Record<string, string> = {
   "weekly:daily": "Haftalık günlük ödülü",
   "weekly:duel": "Haftalık düello ödülü",
   "shop:streak_shield": "Seri kalkanı alımı",
+  "shop:avatar": "Avatar alımı",
   "marathon:run": "Maraton ödülü",
 };
 
@@ -48,12 +52,17 @@ function ShopPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [data, setData] = useState<WalletPayload | null>(null);
+  const [avatarState, setAvatarState] = useState<AvatarState | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [avatarBusyId, setAvatarBusyId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
   const fetchWallet = useServerFn(getMyWallet);
   const buyShield = useServerFn(buyStreakShield);
+  const fetchAvatarState = useServerFn(getMyAvatarState);
+  const doBuyAvatar = useServerFn(buyAvatar);
+  const doEquipAvatar = useServerFn(equipAvatar);
 
   useEffect(() => {
     let mounted = true;
@@ -76,14 +85,15 @@ function ShopPage() {
     if (!userId) return;
     setLoading(true);
     try {
-      const payload = await fetchWallet();
+      const [payload, avatars] = await Promise.all([fetchWallet(), fetchAvatarState()]);
       setData(payload);
+      setAvatarState(avatars);
     } catch (e) {
       setMsg({ type: "error", text: describeError(e, "Cüzdan yüklenemedi.") });
     } finally {
       setLoading(false);
     }
-  }, [fetchWallet, userId]);
+  }, [fetchAvatarState, fetchWallet, userId]);
 
   useEffect(() => {
     void load();
@@ -97,6 +107,7 @@ function ShopPage() {
       await buyShield();
       await load();
       setMsg({ type: "success", text: "Seri kalkanı alındı! 🛡️" });
+      playUiSound("confirm");
     } catch (e) {
       setMsg({ type: "error", text: describeError(e, "Satın alma tamamlanamadı.") });
     } finally {
@@ -104,10 +115,40 @@ function ShopPage() {
     }
   }
 
+  async function handleAvatarAction(avatarId: string, src: string, price: number) {
+    if (avatarBusyId) return;
+    const owned = avatarState?.ownedAvatarIds.includes(avatarId) ?? false;
+    const equipped = avatarState?.currentAvatarUrl === src;
+    setAvatarBusyId(avatarId);
+    setMsg(null);
+    try {
+      if (equipped) return;
+      if (price > 0 && !owned) {
+        const res = await doBuyAvatar({ data: { avatarId } });
+        setData((prev) => (prev ? { ...prev, wallet: { gold: res.gold, shields: res.shields } } : prev));
+        setAvatarState((prev) => ({
+          currentAvatarUrl: res.avatarUrl,
+          ownedAvatarIds: Array.from(new Set([...(prev?.ownedAvatarIds ?? []), avatarId])),
+        }));
+        setMsg({ type: "success", text: "Avatar açıldı ve takıldı." });
+        playUiSound("confirm");
+        return;
+      }
+      await doEquipAvatar({ data: { avatarId } });
+      setAvatarState((prev) => ({ currentAvatarUrl: src, ownedAvatarIds: prev?.ownedAvatarIds ?? [] }));
+      setMsg({ type: "success", text: "Avatar takıldı." });
+      playUiSound("confirm");
+    } catch (e) {
+      setMsg({ type: "error", text: describeError(e, "Avatar işlemi tamamlanamadı.") });
+    } finally {
+      setAvatarBusyId(null);
+    }
+  }
+
   if (sessionLoading) {
     return (
       <main className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Yükleniyor…
+        Yükleniyor...
       </main>
     );
   }
@@ -142,7 +183,7 @@ function ShopPage() {
         <div className="text-center mb-6">
           <h1 className="text-3xl font-bold">🛒 Mağaza</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Maçlardan ve günlük moddan altın kazan; kalkanla serini koru.
+            Maçlardan ve günlük moddan altın kazan; kalkanla serini koru, avatarlarla profilini özelleştir.
           </p>
         </div>
 
@@ -171,7 +212,7 @@ function ShopPage() {
                 disabled={!canBuy}
                 className="mt-3 h-11 w-full rounded-xl bg-amber-500 font-bold text-amber-950 hover:opacity-90 transition disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy ? "Alınıyor…" : `Satın Al · ${cost} altın`}
+                {busy ? "Alınıyor..." : `Satın Al · ${cost} altın`}
               </button>
               {gold < cost && (
                 <p className="mt-2 text-[11px] text-muted-foreground">
@@ -179,6 +220,57 @@ function ShopPage() {
                 </p>
               )}
             </div>
+          </div>
+        </div>
+
+        <div className="card-soft p-5 mb-6">
+          <h2 className="font-bold mb-1">Avatarlar</h2>
+          <p className="text-xs text-muted-foreground mb-4">
+            Ücretsiz avatarları hemen tak. Ücretli avatarı satın aldığında profil simgesindeki seçicide de görünür.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {AVATARS.map((a) => {
+              const owned = a.price === 0 || (avatarState?.ownedAvatarIds.includes(a.id) ?? false);
+              const equipped = avatarState?.currentAvatarUrl === a.src;
+              const isBusy = avatarBusyId === a.id;
+              const canAfford = gold >= a.price;
+              const actionLabel = equipped
+                ? "Takılı"
+                : owned
+                  ? "Tak"
+                  : a.price === 0
+                    ? "Ücretsiz"
+                    : `Satın Al · ${a.price}`;
+              const disabled = isBusy || equipped || (!owned && a.price > 0 && !canAfford);
+              return (
+                <div key={a.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                  <div className={`mx-auto h-16 w-16 rounded-2xl overflow-hidden border ${equipped ? "border-[#F5B027] ring-2 ring-[#F5B027]/30" : "border-white/10"}`}>
+                    <img src={a.src} alt={a.name} className="h-full w-full object-cover" loading="lazy" />
+                  </div>
+                  <p className="mt-2 text-sm font-semibold">{a.name}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {a.price === 0 ? "Ücretsiz" : `${a.price} altın`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleAvatarAction(a.id, a.src, a.price)}
+                    disabled={disabled}
+                    className={`mt-2 h-9 w-full rounded-lg text-xs font-bold transition ${
+                      equipped
+                        ? "bg-[#F5B027]/15 text-[#F5B027] border border-[#F5B027]/30"
+                        : owned
+                          ? "bg-white/8 text-white hover:bg-white/12 border border-white/10"
+                          : "bg-amber-500 text-amber-950 hover:opacity-90"
+                    } disabled:opacity-50 disabled:cursor-not-allowed`}
+                  >
+                    {isBusy ? "..." : actionLabel}
+                  </button>
+                  {!owned && a.price > 0 && !canAfford && (
+                    <p className="mt-1 text-[10px] text-muted-foreground">{a.price - gold} altın eksik</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -196,7 +288,7 @@ function ShopPage() {
 
         <div className="card-soft p-5">
           <h2 className="mb-3 text-sm font-bold">Altın geçmişi</h2>
-          {loading && <p className="text-xs text-muted-foreground">Yükleniyor…</p>}
+          {loading && <p className="text-xs text-muted-foreground">Yükleniyor...</p>}
           {!loading && (data?.history.length ?? 0) === 0 && (
             <p className="text-xs text-muted-foreground">Henüz altın hareketi yok.</p>
           )}

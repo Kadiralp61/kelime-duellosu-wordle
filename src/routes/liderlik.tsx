@@ -188,8 +188,12 @@ function LeaderboardPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black">
-                          {row.display_name?.[0]?.toUpperCase() ?? "?"}
+                        <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black shrink-0">
+                          {row.avatar_url ? (
+                            <img src={row.avatar_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          ) : (
+                            (row.display_name?.[0]?.toUpperCase() ?? "?")
+                          )}
                         </div>
                         <span className="font-medium">{row.display_name}</span>
                       </div>
@@ -224,8 +228,12 @@ function LeaderboardPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black">
-                          {row.display_name?.[0]?.toUpperCase() ?? "?"}
+                        <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black shrink-0">
+                          {row.avatar_url ? (
+                            <img src={row.avatar_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          ) : (
+                            (row.display_name?.[0]?.toUpperCase() ?? "?")
+                          )}
                         </div>
                         <span className="font-medium">{row.display_name}</span>
                       </div>

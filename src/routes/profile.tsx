@@ -1,10 +1,14 @@
-﻿import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, updateDisplayName, type MyProfile } from "@/lib/profile.functions";
+import { getMyAvatarState, equipAvatar, type AvatarState } from "@/lib/avatar.functions";
 import { describeAuthError, describeError } from "@/lib/messages";
 import { pageTitle, BRAND } from "@/config/brand";
+import { AvatarPicker } from "@/components/avatar-picker";
+import { AVATARS } from "@/config/avatars";
+import { playUiSound } from "@/lib/ui-sound";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -40,9 +44,13 @@ function ProfilePage() {
   const [profileErr, setProfileErr] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [avatarState, setAvatarState] = useState<AvatarState | null>(null);
+  const [avatarBusyId, setAvatarBusyId] = useState<string | null>(null);
 
   const fetchProfile = useServerFn(getMyProfile);
   const saveName = useServerFn(updateDisplayName);
+  const fetchAvatarState = useServerFn(getMyAvatarState);
+  const doEquipAvatar = useServerFn(equipAvatar);
 
   // Davet bağlantısından gelen kullanıcı giriş yaptıktan sonra odaya dönsün.
   useEffect(() => {
@@ -83,6 +91,7 @@ function ProfilePage() {
   useEffect(() => {
     if (!userId) {
       setProfile(null);
+      setAvatarState(null);
       return;
     }
     let mounted = true;
@@ -92,14 +101,25 @@ function ProfilePage() {
         if (!mounted) return;
         setProfile(p);
         setNameDraft(p.profile.display_name);
+        setAvatarState((prev) => ({
+          currentAvatarUrl: p.profile.avatar_url ?? null,
+          ownedAvatarIds: prev?.ownedAvatarIds ?? [],
+        }));
       })
       .catch((e) => {
         if (mounted) setProfileErr(describeError(e));
       });
+    void fetchAvatarState()
+      .then((s) => {
+        if (mounted) setAvatarState(s);
+      })
+      .catch(() => {
+        // profile page still works without ownership list
+      });
     return () => {
       mounted = false;
     };
-  }, [userId, fetchProfile]);
+  }, [userId, fetchAvatarState, fetchProfile]);
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -177,10 +197,34 @@ function ProfilePage() {
       setProfile(p);
       setNameDraft(p.profile.display_name);
       setMsg({ type: "success", text: "Görünen ad güncellendi." });
+      playUiSound("confirm");
     } catch (err) {
       setMsg({ type: "error", text: describeError(err) });
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleEquipAvatar(avatarId: string, src: string) {
+    if (avatarBusyId) return;
+    if ((avatarState?.currentAvatarUrl ?? null) === src) return;
+    setAvatarBusyId(avatarId);
+    setMsg(null);
+    try {
+      await doEquipAvatar({ data: { avatarId } });
+      setAvatarState((prev) => ({
+        currentAvatarUrl: src,
+        ownedAvatarIds: prev?.ownedAvatarIds ?? [],
+      }));
+      setProfile((prev) =>
+        prev ? { ...prev, profile: { ...prev.profile, avatar_url: src } } : prev,
+      );
+      setMsg({ type: "success", text: "Avatar güncellendi." });
+      playUiSound("confirm");
+    } catch (err) {
+      setMsg({ type: "error", text: describeError(err, "Avatar güncellenemedi.") });
+    } finally {
+      setAvatarBusyId(null);
     }
   }
 
@@ -196,12 +240,20 @@ function ProfilePage() {
     const displayName = profile?.profile.display_name ?? "Oyuncu";
     const duel = profile?.duel;
     const daily = profile?.daily;
+    const currentAvatarUrl = avatarState?.currentAvatarUrl ?? profile?.profile.avatar_url ?? null;
+    const currentAvatar = AVATARS.find((a) => a.src === currentAvatarUrl);
 
     return (
       <main className="min-h-screen px-4 py-8 pb-28 md:pb-10">
         <div className="mx-auto max-w-md card-soft p-7 sm:p-8 text-center">
-          <div className="w-20 h-20 bg-gradient-to-br from-[#F5B027] to-[#A68DF0] rounded-full flex items-center justify-center text-3xl font-black mx-auto mb-4 shadow-lg text-[#18141E]">
-            {displayName[0]?.toUpperCase() ?? "?"}
+          <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg overflow-hidden border-2 border-[#F5B027]/40 bg-[#25202E]">
+            {currentAvatarUrl ? (
+              <img src={currentAvatarUrl} alt={`${displayName} avatarı`} className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-3xl font-black text-[#18141E] bg-gradient-to-br from-[#F5B027] to-[#A68DF0] w-full h-full flex items-center justify-center">
+                {displayName[0]?.toUpperCase() ?? "?"}
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-bold text-white">{displayName}</h1>
           <p className="text-xs text-[#9E98A8] mt-1">{email}</p>
@@ -231,6 +283,19 @@ function ProfilePage() {
             </p>
           )}
           {profileErr && <p className="mt-3 text-xs text-[#ff9b9b]">{profileErr}</p>}
+
+          <div className="mt-5 text-left">
+            <p className="text-xs font-semibold text-[#9E98A8] uppercase tracking-wider mb-2">Avatar</p>
+            <AvatarPicker
+              currentAvatarUrl={currentAvatarUrl}
+              ownedAvatarIds={avatarState?.ownedAvatarIds ?? []}
+              busyId={avatarBusyId}
+              onSelect={(a) => void handleEquipAvatar(a.id, a.src)}
+            />
+            <p className="mt-2 text-[11px] text-[#9E98A8]">
+              {currentAvatar ? `Seçili: ${currentAvatar.name}` : "Bir avatar seç."} Satın aldığın avatarlar burada da görünür.
+            </p>
+          </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#F5B027]/30 bg-[#F5B027]/10 p-3">

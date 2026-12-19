@@ -267,6 +267,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      profile_avatars: {
+        Row: {
+          user_id: string;
+          avatar_id: string;
+          unlocked_at: string;
+        };
+        Insert: {
+          user_id: string;
+          avatar_id: string;
+          unlocked_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          avatar_id?: string;
+          unlocked_at?: string;
+        };
+        Relationships: [];
+      };
       coin_ledger: {
         Row: {
           id: string;
@@ -527,6 +545,15 @@ export type Database = {
       buy_streak_shield: {
         Args: { p_user_id: string; p_cost?: number };
         Returns: { gold: number; shields: number }[];
+      };
+      buy_avatar: {
+        Args: {
+          p_user_id: string;
+          p_avatar_id: string;
+          p_avatar_src: string;
+          p_cost: number;
+        };
+        Returns: { gold: number; shields: number; avatar_url: string }[];
       };
       consume_streak_shield: {
         Args: { p_user_id: string; p_day: string };
