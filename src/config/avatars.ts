@@ -12,6 +12,24 @@ export const AVATARS: AvatarDef[] = [
     src: "/avatars/siyah-kedi.png",
     price: 0,
   },
+  {
+    id: "kiz-kedi",
+    name: "Kız Kedi",
+    src: "/avatars/kiz-kedi.png",
+    price: 50,
+  },
+  {
+    id: "robot",
+    name: "Robot",
+    src: "/avatars/robot.png",
+    price: 200,
+  },
+  {
+    id: "ejderha",
+    name: "Ejderha",
+    src: "/avatars/ejderha.png",
+    price: 200,
+  },
 ];
 
 export const FREE_AVATARS = AVATARS.filter((a) => a.price === 0);
