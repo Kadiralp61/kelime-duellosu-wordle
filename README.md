@@ -129,3 +129,5 @@ kesinti olur. Aşağıdaki sıra ile ilerleyin:
 
 Marka adı, açıklama ve kanonik URL `src/config/brand.ts` içinde tek noktadan
 yönetilir.
+## Lisans
+© 2026 Kadiralp Kara. Tüm hakları saklıdır. Bu depo yalnızca portföy ve inceleme amaçlıdır; izinsiz kopyalanamaz, dağıtılamaz veya ticari olarak kullanılamaz.
