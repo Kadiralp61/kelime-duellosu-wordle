@@ -42,7 +42,7 @@ function Doodles() {
   return (
     <svg
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full text-white opacity-[0.04] sm:opacity-[0.05] lg:opacity-[0.06]"
+      className="absolute inset-0 h-full w-full text-white opacity-[0.065] sm:opacity-[0.07] lg:opacity-[0.08]"
       viewBox="0 0 1440 900"
       fill="none"
       preserveAspectRatio="xMidYMid slice"
@@ -171,7 +171,7 @@ export function AmbientBackground({ variant = "default" }: AmbientBackgroundProp
         className="absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.045) 1px, transparent 1px)",
+            "radial-gradient(circle, rgba(255,255,255,0.065) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
         }}
       />

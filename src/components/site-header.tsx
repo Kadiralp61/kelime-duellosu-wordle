@@ -107,7 +107,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link
           to="/"
-          className="group flex items-center gap-2.5"
+          className="group flex items-center gap-1.5 sm:gap-2.5 min-w-0"
           onMouseEnter={triggerBrandAnim}
           onTouchStart={triggerBrandAnim}
           onClick={() => {
@@ -151,7 +151,7 @@ export function SiteHeader() {
             )}
           </div>
 
-          <span className="relative inline-block overflow-hidden rounded-sm px-0.5 text-[15px] font-extrabold tracking-tight text-white sm:text-base">
+          <span className="relative inline-block overflow-hidden rounded-sm px-0.5 text-[14px] min-[390px]:text-[15px] sm:text-lg font-extrabold tracking-tight text-white whitespace-nowrap shrink-0">
             {Array.from(BRAND.name).map((char, i) => (
               <span
                 key={brandAnim?.variant === 1 ? `ch-${brandAnim.key}-${i}` : `ch-idle-${i}`}
@@ -222,11 +222,11 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-1.5 min-[390px]:gap-2">
           {authed && (
             <Link
               to="/magaza"
-              className="inline-flex items-center gap-1 rounded-full bg-[#25202E] border border-white/10 px-2.5 py-1.5 text-xs font-bold text-[#F5B027]"
+              className="inline-flex items-center gap-1 rounded-full bg-[#25202E] border border-white/10 px-2 min-[390px]:px-2.5 py-1.5 text-xs font-bold text-[#F5B027] shrink-0"
             >
               <Coins className="h-3.5 w-3.5" />
               {gold !== null ? (
@@ -286,6 +286,16 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <button
+              type="button"
+              data-no-ui-sound
+              onClick={() => setSoundEnabled(!soundOn)}
+              className="min-[400px]:hidden px-3 py-2.5 rounded-xl text-sm font-semibold text-[#9E98A8] hover:text-white hover:bg-white/5 transition flex items-center gap-2 text-left"
+              aria-pressed={soundOn}
+            >
+              {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {soundOn ? "Ses efektleri: Açık" : "Ses efektleri: Kapalı"}
+            </button>
             <Link
               to="/profile"
               onClick={() => setOpen(false)}
