@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { BottomNav } from "../components/bottom-nav";
+import { AmbientBackground } from "../components/ambient-background";
 import { BRAND, pageTitle, siteUrl } from "../config/brand";
 import { useUiSound } from "../hooks/use-ui-sound";
 
@@ -169,13 +170,34 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className={game ? "flex h-[100dvh] flex-col overflow-hidden" : "flex min-h-screen flex-col"}>
-        <SiteHeader />
-        <div className={game ? "min-h-0 flex-1 overflow-hidden" : "flex-1 pb-24 md:pb-0"}>
+      <div
+        className={
+          game
+            ? "relative isolate flex h-[100dvh] flex-col overflow-hidden"
+            : "relative isolate flex min-h-screen flex-col"
+        }
+      >
+        <AmbientBackground variant={game ? "game" : "default"} />
+        <div className="relative z-10">
+          <SiteHeader />
+        </div>
+        <div
+          className={
+            game
+              ? "relative z-10 min-h-0 flex-1 overflow-hidden"
+              : "relative z-10 flex-1 pb-24 md:pb-0"
+          }
+        >
           <Outlet />
         </div>
-        {!game && <SiteFooter />}
-        <BottomNav />
+        {!game && (
+          <div className="relative z-10">
+            <SiteFooter />
+          </div>
+        )}
+        <div className="relative z-10">
+          <BottomNav />
+        </div>
       </div>
     </QueryClientProvider>
   );
