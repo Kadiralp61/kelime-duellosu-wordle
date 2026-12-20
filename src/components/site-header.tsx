@@ -23,6 +23,7 @@ const navItems: NavItem[] = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [authed, setAuthed] = useState(false);
   const [gold, setGold] = useState<number | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
@@ -39,7 +40,14 @@ export function SiteHeader() {
     let mounted = true;
     void (async () => {
       const { data } = await supabase.auth.getSession();
-      if (!mounted || !data.session?.user.id) return;
+      if (!mounted) return;
+      if (!data.session?.user.id) {
+        setAuthed(false);
+        setGold(null);
+        setAvatarUrl(null);
+        return;
+      }
+      setAuthed(true);
       try {
         const p = await fetchProfile();
         if (mounted) {
@@ -87,13 +95,17 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          {gold !== null && (
+          {authed && (
             <Link
               to="/magaza"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#25202E] border border-white/10 px-3 py-2 text-sm font-bold text-[#F5B027]"
             >
               <Coins className="h-4 w-4" />
-              {gold.toLocaleString("tr-TR")}
+              {gold !== null ? (
+                gold.toLocaleString("tr-TR")
+              ) : (
+                <span className="inline-block h-3.5 w-10 animate-pulse rounded bg-[#F5B027]/25" aria-hidden="true" />
+              )}
             </Link>
           )}
 
@@ -123,13 +135,17 @@ export function SiteHeader() {
         </div>
 
         <div className="flex md:hidden items-center gap-2">
-          {gold !== null && (
+          {authed && (
             <Link
               to="/magaza"
               className="inline-flex items-center gap-1 rounded-full bg-[#25202E] border border-white/10 px-2.5 py-1.5 text-xs font-bold text-[#F5B027]"
             >
               <Coins className="h-3.5 w-3.5" />
-              {gold.toLocaleString("tr-TR")}
+              {gold !== null ? (
+                gold.toLocaleString("tr-TR")
+              ) : (
+                <span className="inline-block h-3 w-8 animate-pulse rounded bg-[#F5B027]/25" aria-hidden="true" />
+              )}
             </Link>
           )}
           <Link

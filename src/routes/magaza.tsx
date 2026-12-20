@@ -189,7 +189,7 @@ function ShopPage() {
 
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="card-soft p-4 text-center">
-            <div className="text-3xl font-extrabold text-amber-300">🪙 {gold}</div>
+            <div className="text-3xl font-extrabold text-amber-300">🪙 {data ? gold.toLocaleString("tr-TR") : "—"}</div>
             <div className="text-xs text-muted-foreground uppercase mt-1">Altın</div>
           </div>
           <div className="card-soft p-4 text-center">

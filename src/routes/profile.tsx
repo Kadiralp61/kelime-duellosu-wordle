@@ -300,7 +300,7 @@ function ProfilePage() {
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#F5B027]/30 bg-[#F5B027]/10 p-3">
               <div className="text-2xl font-extrabold text-[#F5B027]">
-                🪙 {profile?.wallet.gold ?? 0}
+                🪙 {profile ? profile.wallet.gold.toLocaleString("tr-TR") : "?"}
               </div>
               <div className="text-[11px] text-[#9E98A8] uppercase mt-0.5">Altın</div>
             </div>
