@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X, User, Coins, Volume2, VolumeX } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { BRAND } from "@/config/brand";
@@ -21,12 +21,28 @@ const navItems: NavItem[] = [
   { to: "/kilavuz", label: "Kılavuz" },
 ];
 
+type BrandAnimVariant = 0 | 1 | 2;
+
+const BRAND_SPARKS = [
+  { sx: -16, sy: -18, size: 5, delay: 0 },
+  { sx: 16, sy: -14, size: 4, delay: 35 },
+  { sx: 22, sy: 6, size: 5, delay: 60 },
+  { sx: -20, sy: 10, size: 4, delay: 20 },
+  { sx: 2, sy: -24, size: 6, delay: 45 },
+  { sx: -4, sy: 18, size: 4, delay: 75 },
+] as const;
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [gold, setGold] = useState<number | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
+  const [brandAnim, setBrandAnim] = useState<{ variant: BrandAnimVariant; key: number } | null>(null);
+  const nextBrandVariantRef = useRef<BrandAnimVariant>(0);
+  const brandPlayingRef = useRef(false);
+  const brandCooldownUntilRef = useRef(0);
+  const brandTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchProfile = useServerFn(getMyProfile);
 
   useEffect(() => {
@@ -36,6 +52,29 @@ export function SiteHeader() {
     return () => window.removeEventListener(SOUND_CHANGE_EVENT, syncSound);
   }, []);
 
+
+  useEffect(() => {
+    return () => {
+      if (brandTimeoutRef.current) clearTimeout(brandTimeoutRef.current);
+    };
+  }, []);
+
+  const triggerBrandAnim = () => {
+    const now = Date.now();
+    if (brandPlayingRef.current || now < brandCooldownUntilRef.current) return;
+
+    const variant = nextBrandVariantRef.current;
+    nextBrandVariantRef.current = ((variant + 1) % 3) as BrandAnimVariant;
+    brandPlayingRef.current = true;
+    brandCooldownUntilRef.current = now + 250;
+    setBrandAnim({ variant, key: now });
+
+    if (brandTimeoutRef.current) clearTimeout(brandTimeoutRef.current);
+    brandTimeoutRef.current = setTimeout(() => {
+      setBrandAnim(null);
+      brandPlayingRef.current = false;
+    }, 900);
+  };
   useEffect(() => {
     let mounted = true;
     void (async () => {
@@ -66,16 +105,65 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#18141E]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-sm">
-            <img
-              src="/logo.png"
-              alt={`${BRAND.name} logosu`}
-              className="h-6 w-6 object-contain"
-            />
+        <Link
+          to="/"
+          className="group flex items-center gap-2.5"
+          onMouseEnter={triggerBrandAnim}
+          onTouchStart={triggerBrandAnim}
+          onClick={() => {
+            setOpen(false);
+            triggerBrandAnim();
+          }}
+        >
+          <div className="relative h-9 w-9 shrink-0">
+            <div
+              key={brandAnim ? `logo-${brandAnim.key}` : "logo-idle"}
+              className={`relative flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 shadow-sm will-change-transform ${
+                brandAnim?.variant === 0 ? "brand-logo-wiggle" : ""
+              } ${brandAnim?.variant === 1 ? "brand-logo-flip" : ""} ${
+                brandAnim?.variant === 2 ? "brand-logo-pop" : ""
+              }`}
+            >
+              <img
+                src="/logo.png"
+                alt={`${BRAND.name} logosu`}
+                className="h-6 w-6 object-contain"
+              />
+            </div>
+            {brandAnim?.variant === 2 && (
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
+                {BRAND_SPARKS.map((spark, i) => (
+                  <span
+                    key={`spark-${brandAnim.key}-${i}`}
+                    className="brand-spark absolute left-1/2 top-1/2"
+                    style={{
+                      width: `${spark.size}px`,
+                      height: `${spark.size}px`,
+                      marginLeft: `${-spark.size / 2}px`,
+                      marginTop: `${-spark.size / 2}px`,
+                      animationDelay: `${spark.delay}ms`,
+                      ["--sx" as string]: `${spark.sx}px`,
+                      ["--sy" as string]: `${spark.sy}px`,
+                    }}
+                  />
+                ))}
+              </span>
+            )}
           </div>
-          <span className="text-[15px] sm:text-base font-extrabold tracking-tight text-white">
-            {BRAND.name}
+
+          <span className="relative inline-block overflow-hidden rounded-sm px-0.5 text-[15px] font-extrabold tracking-tight text-white sm:text-base">
+            {Array.from(BRAND.name).map((char, i) => (
+              <span
+                key={brandAnim?.variant === 1 ? `ch-${brandAnim.key}-${i}` : `ch-idle-${i}`}
+                className={`inline-block ${brandAnim?.variant === 1 ? "brand-letter-wave" : ""}`}
+                style={brandAnim?.variant === 1 ? { animationDelay: `${i * 35}ms` } : undefined}
+              >
+                {char === " " ? "\u00A0" : char}
+              </span>
+            ))}
+            {brandAnim?.variant === 0 && (
+              <span aria-hidden="true" className="brand-shimmer pointer-events-none absolute inset-y-0 -left-1/3 w-1/3" />
+            )}
           </span>
         </Link>
 

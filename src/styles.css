@@ -246,3 +246,83 @@
     display: none;
   }
 }
+
+
+/* Brand micro-animations (header logo + title) */
+.brand-logo-wiggle {
+  animation: brand-logo-wiggle 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.brand-logo-flip {
+  animation: brand-logo-flip 0.78s cubic-bezier(0.4, 0, 0.2, 1) both;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+}
+.brand-logo-pop {
+  animation: brand-logo-pop 0.65s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.brand-shimmer {
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 211, 106, 0) 20%,
+    rgba(255, 211, 106, 0.85) 50%,
+    rgba(245, 176, 39, 0.2) 65%,
+    transparent 100%
+  );
+  filter: blur(0.5px);
+  mix-blend-mode: screen;
+  animation: brand-shimmer 0.8s ease-out forwards;
+}
+.brand-letter-wave {
+  animation: brand-letter-wave 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform;
+}
+.brand-spark {
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, #fff3b8 0%, #ffd36a 35%, #f5b027 100%);
+  box-shadow: 0 0 8px rgba(245, 176, 39, 0.9);
+  opacity: 0;
+  animation: brand-spark 0.8s ease-out forwards;
+}
+
+@keyframes brand-logo-wiggle {
+  0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 0 rgba(245, 176, 39, 0)); }
+  18% { transform: rotate(-10deg) scale(1.08); filter: drop-shadow(0 0 10px rgba(245, 176, 39, 0.45)); }
+  36% { transform: rotate(8deg) scale(1.06); }
+  54% { transform: rotate(-6deg) scale(1.04); }
+  72% { transform: rotate(4deg) scale(1.02); }
+  100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 0 rgba(245, 176, 39, 0)); }
+}
+
+@keyframes brand-shimmer {
+  0% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateX(420%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes brand-logo-flip {
+  0% { transform: perspective(500px) rotateY(0deg) scale(1); }
+  35% { transform: perspective(500px) rotateY(180deg) scale(1.08); }
+  70% { transform: perspective(500px) rotateY(360deg) scale(1.04); }
+  100% { transform: perspective(500px) rotateY(360deg) scale(1); }
+}
+
+@keyframes brand-letter-wave {
+  0% { transform: translateY(0); color: inherit; text-shadow: none; }
+  30% { transform: translateY(-5px); color: #ffd36a; text-shadow: 0 0 14px rgba(245, 176, 39, 0.35); }
+  60% { transform: translateY(1px); color: #f5b027; }
+  100% { transform: translateY(0); color: inherit; text-shadow: none; }
+}
+
+@keyframes brand-logo-pop {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(245, 176, 39, 0)); }
+  30% { transform: scale(0.94); }
+  60% { transform: scale(1.08); filter: drop-shadow(0 0 12px rgba(245, 176, 39, 0.5)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(245, 176, 39, 0)); }
+}
+
+@keyframes brand-spark {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--sx, 10px), var(--sy, -10px)) scale(0.2); opacity: 0; }
+}
