@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { buyStreakShield, getMyWallet, type WalletPayload } from "@/lib/wallet.functions";
 import { buyAvatar, equipAvatar, getMyAvatarState, type AvatarState } from "@/lib/avatar.functions";
-import { AVATARS } from "@/config/avatars";
+import { AVATARS, normalizeAvatarSrc } from "@/config/avatars";
 import { describeError } from "@/lib/messages";
 import { playUiSound } from "@/lib/ui-sound";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
@@ -231,7 +231,7 @@ function ShopPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {AVATARS.map((a) => {
               const owned = a.price === 0 || (avatarState?.ownedAvatarIds.includes(a.id) ?? false);
-              const equipped = avatarState?.currentAvatarUrl === a.src;
+              const equipped = normalizeAvatarSrc(avatarState?.currentAvatarUrl) === normalizeAvatarSrc(a.src);
               const isBusy = avatarBusyId === a.id;
               const canAfford = gold >= a.price;
               const actionLabel = equipped

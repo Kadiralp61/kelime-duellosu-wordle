@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { AVATARS, type AvatarDef } from "@/config/avatars";
+import { AVATARS, normalizeAvatarSrc, type AvatarDef } from "@/config/avatars";
 
 type Props = {
   currentAvatarUrl: string | null;
@@ -13,11 +13,12 @@ export function AvatarPicker({ currentAvatarUrl, ownedAvatarIds, onSelect, busyI
   const owned = new Set(ownedAvatarIds);
   const visible = AVATARS.filter((a) => a.price === 0 || owned.has(a.id));
   const dim = size === "sm" ? "h-12 w-12" : "h-14 w-14";
+  const currentSrc = normalizeAvatarSrc(currentAvatarUrl);
 
   return (
     <div className="flex flex-wrap gap-2">
       {visible.map((a) => {
-        const equipped = (currentAvatarUrl ?? null) === a.src;
+        const equipped = currentSrc === normalizeAvatarSrc(a.src);
         const isBusy = busyId === a.id;
         return (
           <button
