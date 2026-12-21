@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Coins, Flame, Shield, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, updateDisplayName, type MyProfile } from "@/lib/profile.functions";
 import { getMyAvatarState, equipAvatar, type AvatarState } from "@/lib/avatar.functions";
@@ -293,20 +294,22 @@ function ProfilePage() {
               onSelect={(a) => void handleEquipAvatar(a.id, a.src)}
             />
             <p className="mt-2 text-[11px] text-[#9E98A8]">
-              {currentAvatar ? `Seçili: ${currentAvatar.name}` : "Bir avatar seç."} Satın aldığın avatarlar burada da görünür.
+              {currentAvatar ? `Seçili: ${currentAvatar.name}` : "Bir avatar seç."} • Satın aldığın avatarlar burada da görünür.
             </p>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#F5B027]/30 bg-[#F5B027]/10 p-3">
-              <div className="text-2xl font-extrabold text-[#F5B027]">
-                🪙 {profile ? profile.wallet.gold.toLocaleString("tr-TR") : "?"}
+              <div className="inline-flex items-center gap-1.5 text-2xl font-extrabold text-[#F5B027]!">
+                <Coins className="h-5 w-5 text-[#F5B027]!" />
+                {profile ? profile.wallet.gold.toLocaleString("tr-TR") : "?"}
               </div>
               <div className="text-[11px] text-[#9E98A8] uppercase mt-0.5">Altın</div>
             </div>
             <div className="rounded-xl border border-[#A68DF0]/30 bg-[#A68DF0]/10 p-3">
-              <div className="text-2xl font-extrabold text-[#CBB7FF]">
-                🛡️ {profile?.wallet.shields ?? 0}
+              <div className="inline-flex items-center gap-1.5 text-2xl font-extrabold text-[#CBB7FF]">
+                <Shield className="h-5 w-5 text-[#A68DF0]!" />
+                {profile?.wallet.shields ?? 0}
               </div>
               <div className="text-[11px] text-[#9E98A8] uppercase mt-0.5">Seri Kalkanı</div>
             </div>
@@ -320,7 +323,12 @@ function ProfilePage() {
             <StatCard label="Günlük oyun" value={daily?.games ?? 0} />
             <StatCard
               label="Günlük seri"
-              value={`🔥 ${daily?.currentStreak ?? 0}`}
+              value={
+                <span className="inline-flex items-center gap-1.5">
+                  <Flame className="h-5 w-5 text-[#F5B027]!" />
+                  {daily?.currentStreak ?? 0}
+                </span>
+              }
               tone="text-[#F5B027]"
             />
           </div>
@@ -328,8 +336,9 @@ function ProfilePage() {
           <div className="flex flex-col gap-2">
             <Link
               to="/magaza"
-              className="h-11 inline-flex items-center justify-center rounded-xl bg-[#F5B027] text-[#18141E] font-extrabold hover:brightness-105 transition"
+              className="h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F5B027] text-[#15111C]! font-extrabold hover:brightness-105 transition"
             >
+              <Store className="h-4 w-4 text-[#15111C]!" />
               Mağaza
             </Link>
             <Link
@@ -466,7 +475,7 @@ function ProfilePage() {
   );
 }
 
-function StatCard({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
+function StatCard({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <div className="bg-white/[0.04] p-3 rounded-xl border border-white/8">
       <div className={`text-2xl font-extrabold ${tone ?? "text-white"}`}>{value}</div>

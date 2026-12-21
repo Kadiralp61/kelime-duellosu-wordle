@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Coins, Shield, Store, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buyStreakShield, getMyWallet, type WalletPayload } from "@/lib/wallet.functions";
 import { buyAvatar, equipAvatar, getMyAvatarState, type AvatarState } from "@/lib/avatar.functions";
@@ -46,6 +47,24 @@ function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+
+function IconBadge({
+  icon: Icon,
+  iconClass,
+  badgeClass,
+  className = "h-9 w-9",
+}: {
+  icon: LucideIcon;
+  iconClass: string;
+  badgeClass: string;
+  className?: string;
+}) {
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-2xl ${className} ${badgeClass}`}>
+      <Icon className={iconClass} />
+    </span>
+  );
 }
 
 function ShopPage() {
@@ -106,7 +125,7 @@ function ShopPage() {
     try {
       await buyShield();
       await load();
-      setMsg({ type: "success", text: "Seri kalkanı alındı! 🛡️" });
+      setMsg({ type: "success", text: "Seri kalkanı alındı!" });
       playUiSound("confirm");
     } catch (e) {
       setMsg({ type: "error", text: describeError(e, "Satın alma tamamlanamadı.") });
@@ -157,7 +176,14 @@ function ShopPage() {
     return (
       <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
         <div className="mx-auto max-w-md card-soft p-8 text-center">
-          <h1 className="text-2xl font-bold mb-2">🛒 Mağaza</h1>
+          <h1 className="inline-flex items-center justify-center gap-2 text-2xl font-bold mb-2">
+            <IconBadge
+              icon={Store}
+              iconClass="h-5 w-5 text-[#F5B027]!"
+              badgeClass="border border-[#F5B027]/30 bg-[#F5B027]/10"
+            />
+            Mağaza
+          </h1>
           <p className="text-sm text-muted-foreground mb-6">
             Altın kazanmak ve seri kalkanı almak için giriş yapmalısın.
           </p>
@@ -181,26 +207,53 @@ function ShopPage() {
     <main className="min-h-screen px-4 py-10 pt-20 sm:pt-24">
       <div className="mx-auto max-w-2xl">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold">🛒 Mağaza</h1>
+          <h1 className="inline-flex items-center justify-center gap-2 text-3xl font-bold">
+            <IconBadge
+              icon={Store}
+              iconClass="h-6 w-6 text-[#F5B027]!"
+              badgeClass="border border-[#F5B027]/30 bg-[#F5B027]/10"
+              className="h-11 w-11"
+            />
+            Mağaza
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Maçlardan ve günlük moddan altın kazan; kalkanla serini koru, avatarlarla profilini özelleştir.
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className="card-soft p-4 text-center">
-            <div className="text-3xl font-extrabold text-amber-300">🪙 {data ? gold.toLocaleString("tr-TR") : "—"}</div>
+          <div className="card-soft border border-[#F5B027]/25 p-4 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-3xl font-extrabold text-[#F5B027]!">
+              <IconBadge
+                icon={Coins}
+                iconClass="h-5 w-5 text-[#F5B027]!"
+                badgeClass="border border-[#F5B027]/30 bg-[#F5B027]/10"
+              />
+              {data ? gold.toLocaleString("tr-TR") : "—"}
+            </div>
             <div className="text-xs text-muted-foreground uppercase mt-1">Altın</div>
           </div>
-          <div className="card-soft p-4 text-center">
-            <div className="text-3xl font-extrabold text-sky-300">🛡️ {shields}</div>
+          <div className="card-soft border border-sky-400/25 p-4 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-3xl font-extrabold text-sky-300!">
+              <IconBadge
+                icon={Shield}
+                iconClass="h-5 w-5 text-sky-400!"
+                badgeClass="border border-sky-400/30 bg-sky-400/10"
+              />
+              {shields}
+            </div>
             <div className="text-xs text-muted-foreground uppercase mt-1">Kalkan</div>
           </div>
         </div>
 
         <div className="card-soft p-5 mb-6">
           <div className="flex items-start gap-4">
-            <div className="text-4xl">🛡️</div>
+            <IconBadge
+              icon={Shield}
+              iconClass="h-7 w-7 text-[#A68DF0]!"
+              badgeClass="border border-[#A68DF0]/30 bg-[#A68DF0]/10"
+              className="h-12 w-12"
+            />
             <div className="flex-1">
               <h2 className="font-bold">Seri Kalkanı</h2>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -301,17 +354,25 @@ function ShopPage() {
                 </div>
                 <div className="shrink-0 text-right text-xs font-bold">
                   {row.gold_delta !== 0 && (
-                    <span className={row.gold_delta > 0 ? "text-amber-300" : "text-rose-400"}>
+                    <span
+                      className={`inline-flex items-center gap-1.5 ${row.gold_delta > 0 ? "text-amber-300!" : "text-rose-400!"}`}
+                    >
                       {row.gold_delta > 0 ? "+" : ""}
-                      {row.gold_delta} 🪙
+                      {row.gold_delta}
+                      <Coins
+                        className={`h-3.5 w-3.5 ${row.gold_delta > 0 ? "text-[#F5B027]!" : "text-rose-400!"}`}
+                      />
                     </span>
                   )}
                   {row.shield_delta !== 0 && (
                     <span
-                      className={`ml-2 ${row.shield_delta > 0 ? "text-sky-300" : "text-rose-400"}`}
+                      className={`ml-2 inline-flex items-center gap-1.5 ${row.shield_delta > 0 ? "text-sky-300!" : "text-rose-400!"}`}
                     >
                       {row.shield_delta > 0 ? "+" : ""}
-                      {row.shield_delta} 🛡️
+                      {row.shield_delta}
+                      <Shield
+                        className={`h-3.5 w-3.5 ${row.shield_delta > 0 ? "text-sky-400!" : "text-rose-400!"}`}
+                      />
                     </span>
                   )}
                 </div>
