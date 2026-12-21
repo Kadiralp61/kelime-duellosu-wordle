@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { BarChart3, CalendarDays, Coins, Flame, Shield, Sparkles, Store } from "lucide-react";
 import { getDailyState, submitDailyGuess, type DailyState } from "@/lib/daily.functions";
 import { getGuestKey } from "@/lib/guest";
 import { parseResult, trUpper, WORD_LEN, type LetterResult } from "@/lib/game";
@@ -157,7 +158,7 @@ function DailyPage() {
   }
 
   return (
-    <div className="h-full min-h-0 overflow-hidden bg-slate-950 text-white flex flex-col items-center justify-between p-3 sm:p-4 relative">
+    <div className="h-full min-h-0 overflow-hidden bg-transparent text-white flex flex-col items-center justify-between p-3 sm:p-4 relative">
       <ConfettiBurst show={modalOpen && won} />
       <div className="w-full max-w-lg flex items-center justify-between mt-2 mb-4">
         <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
@@ -165,83 +166,104 @@ function DailyPage() {
         </Link>
         <div className="text-center">
           <h1 className="text-2xl font-extrabold flex items-center gap-2 justify-center">
-            📅 Günlük Mod
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="h-6 w-6 text-[#A68DF0]" />
+              <span>Günlük Mod</span>
+            </span>
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            {state?.stats
-              ? `🔥 ${state.stats.currentStreak} günlük seri · ${state.stats.wins}/${state.stats.games}`
-              : "Her gün tek hakkın var!"}
+            {state?.stats ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Flame className="h-4 w-4 text-amber-400" />
+                <span>
+                  {state.stats.currentStreak} günlük seri · {state.stats.wins}/{state.stats.games}
+                </span>
+              </span>
+            ) : (
+              "Her gün tek hakkın var!"
+            )}
           </p>
           {state?.signedIn && state.wallet && (
             <div className="mt-1 flex items-center justify-center gap-2 text-[11px]">
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
-                🪙 {state.wallet.gold} altın
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
+                <Coins className="h-4 w-4 text-[#F5B027]" />
+                <span>{state.wallet.gold} altın</span>
               </span>
-              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">
-                🛡️ {state.wallet.shields} kalkan
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">
+                <Shield className="h-4 w-4 text-sky-400" />
+                <span>{state.wallet.shields} kalkan</span>
               </span>
             </div>
           )}
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="text-sm text-slate-400 hover:text-white transition"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#25202E] text-[#CFC9D8] hover:bg-white/10 hover:text-white transition"
           aria-label="İstatistikleri gör"
         >
-          📊
+          <BarChart3 className="h-4 w-4" />
         </button>
       </div>
 
       {state?.signedIn && (
         <div className="mb-2 flex items-center gap-3 text-[11px] text-slate-400">
-          <Link to="/magaza" className="hover:text-white transition">
-            🛒 Mağaza
+          <Link to="/magaza" className="inline-flex items-center gap-1.5 hover:text-white transition">
+            <Store className="h-4 w-4" />
+            <span>Mağaza</span>
           </Link>
-          {state?.shieldUsed && <span className="text-sky-300">🛡️ Bugün kalkan kullanıldı</span>}
+          {state?.shieldUsed && (
+            <span className="inline-flex items-center gap-1.5 text-sky-300">
+              <Shield className="h-4 w-4 text-sky-400" />
+              <span>Bugün kalkan kullanıldı</span>
+            </span>
+          )}
         </div>
       )}
 
       {err && <p className="mb-2 text-sm text-rose-400 text-center max-w-sm">{err}</p>}
 
-      <div className="grid grid-rows-6 gap-2 my-auto">
-        {Array.from({ length: MAX_TRIES }).map((_, rowIndex) => {
-          const g = guesses[rowIndex];
-          const isRow = rowIndex === isCurrentRow && !finished;
-          const result = g ? parseResult(g.result) : null;
+      <section className="card-soft p-3 sm:p-4 my-auto">
+        <div className="grid grid-rows-6 gap-2">
+          {Array.from({ length: MAX_TRIES }).map((_, rowIndex) => {
+            const g = guesses[rowIndex];
+            const isRow = rowIndex === isCurrentRow && !finished;
+            const result = g ? parseResult(g.result) : null;
 
-          return (
-            <div key={rowIndex} className="grid grid-cols-5 gap-2">
-              {Array.from({ length: WORD_LEN }).map((_, colIndex) => {
-                let letter = "";
-                let cls = "bg-slate-900 border-slate-800 text-white";
-                if (g) {
-                  letter = g.guess[colIndex] ?? "";
-                  cls = statusClass(result![colIndex] ?? "absent");
-                } else if (isRow && currentGuess[colIndex]) {
-                  letter = currentGuess[colIndex];
-                  cls = "bg-slate-800 border-slate-500 text-white animate-pulse";
-                }
-                return (
-                  <div
-                    key={colIndex}
-                    className={`w-12 h-12 sm:w-14 sm:h-14 border-2 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase transition-all duration-300 ${cls}`}
-                  >
-                    {letter}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={rowIndex} className="grid grid-cols-5 gap-2">
+                {Array.from({ length: WORD_LEN }).map((_, colIndex) => {
+                  let letter = "";
+                  let cls = "bg-slate-900 border-slate-800 text-white";
+                  if (g) {
+                    letter = g.guess[colIndex] ?? "";
+                    cls = statusClass(result![colIndex] ?? "absent");
+                  } else if (isRow && currentGuess[colIndex]) {
+                    letter = currentGuess[colIndex];
+                    cls = "bg-slate-800 border-slate-500 text-white animate-pulse";
+                  }
+                  return (
+                    <div
+                      key={colIndex}
+                      className={`w-12 h-12 sm:w-14 sm:h-14 border-2 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase transition-all duration-300 ${cls}`}
+                    >
+                      {letter}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {finished && (
         <div className="mb-2 text-center">
           <button
             onClick={() => setModalOpen(true)}
-            className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition"
+            className="inline-flex h-11 items-center justify-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition"
           >
-            {won ? "Sonucu Gör 🎉" : `Kelime: ${state?.target ?? "?????"} · Sonucu Gör`}
+            <span>{won ? "Sonucu Gör" : `Kelime: ${state?.target ?? "?????"} · Sonucu Gör`}</span>
+            <Sparkles className="h-4 w-4" />
           </button>
         </div>
       )}
