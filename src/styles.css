@@ -89,6 +89,12 @@
     color: var(--color-foreground);
     min-height: 100vh;
   }
+  /* Android WebView: fixed attachment arka planı çizmiyor */
+  @media (max-width: 39.99rem) {
+    body {
+      background-attachment: scroll;
+    }
+  }
   h1,
   h2,
   h3 {

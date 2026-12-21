@@ -236,7 +236,7 @@ function HomePage() {
               <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full bg-[#F5B027]/15 text-[#F5B027]">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <span className="inline-flex items-center justify-center rounded-[14px] bg-[#F5B027] px-5 py-2.5 text-sm font-extrabold text-[#18141E] shadow-[0_8px_20px_rgba(245,176,39,0.28)] group-hover:brightness-105 transition">
+              <span className="inline-flex items-center justify-center rounded-[14px] bg-[#F5B027] px-5 py-2.5 text-sm font-extrabold text-[#15111C]! shadow-[0_8px_20px_rgba(245,176,39,0.28)] group-hover:brightness-105 transition">
                 Oyna
               </span>
             </div>

@@ -42,7 +42,7 @@ function Doodles() {
   return (
     <svg
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full text-white opacity-[0.065] sm:opacity-[0.07] lg:opacity-[0.08]"
+      className="absolute inset-0 h-full w-full text-white opacity-[0.065] max-sm:opacity-[0.095] sm:opacity-[0.07] lg:opacity-[0.08]"
       viewBox="0 0 1440 900"
       fill="none"
       preserveAspectRatio="xMidYMid slice"
@@ -54,7 +54,7 @@ function Doodles() {
       <g transform="translate(130 170) rotate(8)">
         <LetterTile letter="A" />
       </g>
-      <g transform="translate(55 235) rotate(-4)" className="hidden sm:block">
+      <g transform="translate(55 235) rotate(-4)">
         <LetterTile letter="L" />
       </g>
       <g transform="translate(150 70) rotate(18)">
@@ -70,7 +70,7 @@ function Doodles() {
       </g>
 
       {/* Sol alt: mini bulmaca ızgarası + harf */}
-      <g transform="translate(85 700) rotate(6)" className="hidden sm:block">
+      <g transform="translate(85 700) rotate(6)">
         <rect x="0" y="0" width="42" height="42" rx="6" stroke="currentColor" strokeWidth="1.5" />
         <rect x="46" y="0" width="42" height="42" rx="6" stroke="currentColor" strokeWidth="1.5" />
         <rect x="0" y="46" width="42" height="42" rx="6" stroke="currentColor" strokeWidth="1.5" />
@@ -86,13 +86,13 @@ function Doodles() {
       <g transform="translate(1230 90) rotate(12)">
         <LetterTile letter="Ü" />
       </g>
-      <g transform="translate(1315 145) rotate(-6)" className="hidden lg:block">
+      <g transform="translate(1315 145) rotate(-6)">
         <LetterTile letter="E" />
       </g>
-      <g transform="translate(1185 185) rotate(5)" className="hidden sm:block">
+      <g transform="translate(1185 185) rotate(5)">
         <LetterTile letter="Ö" />
       </g>
-      <g transform="translate(1325 300) rotate(15)" className="hidden lg:block">
+      <g transform="translate(1325 300) rotate(15)">
         {/* Çapraz kılıçlar */}
         <path d="M10 10L70 70M70 10L10 70" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M10 18L18 10M62 10L70 18M10 62L18 70M62 70L70 62" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -126,23 +126,23 @@ function Doodles() {
         <line x1="60" y1="12" x2="72" y2="24" stroke="currentColor" strokeWidth="1.5" />
         <line x1="12" y1="72" x2="24" y2="72" stroke="currentColor" strokeWidth="1.2" />
       </g>
-      <g transform="translate(1140 760) rotate(10)" className="hidden sm:block">
+      <g transform="translate(1140 760) rotate(10)">
         <LetterTile letter="Ç" />
       </g>
 
       {/* Üst orta-sağ (sadece geniş ekran): harfler */}
-      <g transform="translate(980 70) rotate(-14)" className="hidden lg:block">
+      <g transform="translate(980 70) rotate(-14)">
         <LetterTile letter="T" />
       </g>
-      <g transform="translate(1050 115) rotate(9)" className="hidden lg:block">
+      <g transform="translate(1050 115) rotate(9)">
         <LetterTile letter="R" />
       </g>
 
       {/* Alt orta-sol (sadece geniş ekran): parıltılar + harf */}
-      <g transform="translate(360 760) rotate(6)" className="hidden lg:block">
+      <g transform="translate(360 760) rotate(6)">
         <LetterTile letter="A" />
       </g>
-      <g transform="translate(430 820) rotate(-8)" className="hidden lg:block">
+      <g transform="translate(430 820) rotate(-8)">
         <path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z" stroke="currentColor" strokeWidth="1.5" />
       </g>
 
@@ -151,7 +151,7 @@ function Doodles() {
         <path d="M9 0L11 7L18 9L11 11L9 18L7 11L0 9L7 7Z" stroke="currentColor" strokeWidth="1.4" />
       </g>
       {/* Sol üst küçük çapraz (mobil sade) */}
-      <g transform="translate(320 120) rotate(22)" className="hidden sm:block">
+      <g transform="translate(320 120) rotate(22)">
         <path d="M0 0L18 18M18 0L0 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </g>
     </svg>
@@ -168,22 +168,22 @@ export function AmbientBackground({ variant = "default" }: AmbientBackgroundProp
     >
       {/* Katman 1: noktalı ızgara */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 [--kd-dot:0.065] max-sm:[--kd-dot:0.11]"
         style={{
           backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.065) 1px, transparent 1px)",
+            "radial-gradient(circle, rgba(255,255,255,var(--kd-dot)) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
         }}
       />
 
       {/* Katman 2: köşe ışık geçişleri */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 [--kd-glow-1:0.15] [--kd-glow-2:0.11] [--kd-glow-3:0.13] max-sm:[--kd-glow-1:0.21] max-sm:[--kd-glow-2:0.17] max-sm:[--kd-glow-3:0.19]"
         style={{
           backgroundImage: [
-            "radial-gradient(900px 560px at -8% 18%, rgba(166,141,240,0.15) 0%, rgba(166,141,240,0.0) 72%)",
-            "radial-gradient(760px 520px at 10% 92%, rgba(166,141,240,0.11) 0%, rgba(166,141,240,0.0) 74%)",
-            "radial-gradient(900px 560px at 108% 8%, rgba(245,176,39,0.13) 0%, rgba(245,176,39,0.0) 72%)",
+            "radial-gradient(900px 560px at -8% 18%, rgba(166,141,240,var(--kd-glow-1)) 0%, rgba(166,141,240,0.0) 72%)",
+            "radial-gradient(760px 520px at 10% 92%, rgba(166,141,240,var(--kd-glow-2)) 0%, rgba(166,141,240,0.0) 74%)",
+            "radial-gradient(900px 560px at 108% 8%, rgba(245,176,39,var(--kd-glow-3)) 0%, rgba(245,176,39,0.0) 72%)",
           ].join(", "),
         }}
       />
