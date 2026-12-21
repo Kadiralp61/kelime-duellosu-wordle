@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Lock } from "lucide-react";
 import {
   claimTimeout as claimTimeoutFn,
   getRoomState,
@@ -331,7 +332,9 @@ function SettingView({
   return (
     <div className="max-w-md mx-auto card-soft p-8 animate-fade-in">
       <div className="text-center mb-6">
-        <div className="text-4xl">🤫</div>
+        <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#F5B027]/30 bg-[#F5B027]/10">
+          <Lock className="h-6 w-6 text-[#F5B027]" />
+        </div>
         <h2 className="mt-2 text-2xl font-bold">Gizli Kelime</h2>
         <p className="text-sm text-muted-foreground mt-2">
           Rakibinin tahmin etmesi için 5 harfli Türkçe bir kelime seç.

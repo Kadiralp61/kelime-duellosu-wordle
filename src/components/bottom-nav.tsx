@@ -3,9 +3,9 @@ import { Gamepad2, User, ShoppingBag, BookOpen } from "lucide-react";
 
 const items = [
   { to: "/", label: "Oyna", icon: Gamepad2, exact: true },
-  { to: "/profile", label: "Profil", icon: User, exact: true },
   { to: "/magaza", label: "Mağaza", icon: ShoppingBag, exact: true },
   { to: "/kilavuz", label: "Kılavuz", icon: BookOpen, exact: true },
+  { to: "/profile", label: "Profil", icon: User, exact: true },
 ] as const;
 
 function isGameRoute(pathname: string) {
