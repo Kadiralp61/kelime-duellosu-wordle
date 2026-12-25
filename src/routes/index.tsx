@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { WizardOnboarding } from "@/components/wizard-onboarding";
 import { useServerFn } from "@tanstack/react-start";
 import { createRoom, joinRoom } from "@/lib/room.functions";
 import { trUpper } from "@/lib/game";
@@ -281,6 +282,7 @@ function HomePage() {
         <div className="relative">
           <div
             ref={carouselRef}
+            data-tour-carousel
             onScroll={handleCarouselScroll}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -291,7 +293,7 @@ function HomePage() {
             className={`flex gap-4 lg:gap-6 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab"}`}
           >
             {/* Kart 1: Maraton */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#4a2e1a_0%,#6a3a1f_45%,#8a4a1f_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
+            <article data-tour="marathon" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#4a2e1a_0%,#6a3a1f_45%,#8a4a1f_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#F5B027]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
@@ -322,7 +324,7 @@ function HomePage() {
             </article>
 
             {/* Kart 2: Düello */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
+            <article data-tour="duel" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#A68DF0]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
@@ -383,7 +385,7 @@ function HomePage() {
             </article>
 
             {/* Kart 3: Günlük */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
+            <article data-tour="daily" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#F5B027]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
@@ -410,7 +412,7 @@ function HomePage() {
             </article>
 
             {/* Kart 4: Tek kişilik */}
-            <article className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
+            <article data-tour="solo" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#7ED7A6]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
@@ -539,6 +541,7 @@ function HomePage() {
 
         <p className="text-center text-[11px] text-[#7f7a8a]">{BRAND.name} • Türkçe kelime düellosu</p>
       </div>
+      <WizardOnboarding />
     </main>
   );
 }

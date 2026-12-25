@@ -34,6 +34,7 @@ export function BottomNav() {
               <Link
                 key={item.to}
                 to={item.to}
+                data-tour={item.to === "/profile" ? "nav-profile" : undefined}
                 className={`flex flex-col items-center justify-center gap-1 rounded-[22px] py-2.5 text-[11px] font-bold transition ${
                   active
                     ? "bg-[#F5B027] text-[#15111C]! shadow-[0_8px_20px_rgba(245,176,39,0.28)]"
