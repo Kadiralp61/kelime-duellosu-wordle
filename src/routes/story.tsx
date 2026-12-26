@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -64,6 +64,9 @@ type ResultState = {
   target: string;
 };
 
+const REVEAL_STEP_MS = 120;
+const REVEAL_FLIP_MS = 550;
+
 function StoryPage() {
   const fetchProgress = useServerFn(getStoryProgress);
   const submitResult = useServerFn(submitStoryStageResult);
@@ -82,6 +85,7 @@ function StoryPage() {
   const [target, setTarget] = useState<string>("");
   const [guesses, setGuesses] = useState<Array<{ guess: string; result: LetterResult[] }>>([]);
   const [draft, setDraft] = useState("");
+  const [flipRow, setFlipRow] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<ResultState | null>(null);
@@ -158,6 +162,7 @@ function StoryPage() {
     setTarget(word);
     setGuesses([]);
     setDraft("");
+    setFlipRow(null);
     setPlayError(null);
     setLastResult(null);
     setSelectedStage(null);
@@ -181,12 +186,17 @@ function StoryPage() {
     const result = evaluateGuess(word, target);
     const next = [...guesses, { guess: word, result }];
     setGuesses(next);
+    setFlipRow(guesses.length);
     setDraft("");
     const won = result.every((r) => r === "correct");
     if (won || next.length >= 6) {
       setBusy(true);
       try {
-        const res = await submitResult({ data: { stage: playStage, won, guesses: next.length } });
+        // Sonuç ekranı, son satırın harf animasyonu bitmeden açılmasın
+        const [res] = await Promise.all([
+          submitResult({ data: { stage: playStage, won, guesses: next.length } }),
+          new Promise((r) => setTimeout(r, (len - 1) * REVEAL_STEP_MS + REVEAL_FLIP_MS + 250)),
+        ]);
         setProfile((p) =>
           p
             ? {
@@ -302,7 +312,7 @@ function StoryPage() {
     >
       {/* Fixed top bar */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#18141E]/85 border-b border-[#F5B027]/20">
-        <div className="mx-auto max-w-xl px-4 py-3 flex items-center gap-3">
+        <div className={`mx-auto max-w-xl px-4 flex items-center gap-3 ${view === "play" ? "py-1.5" : "py-3"}`}>
           {view !== "map" ? (
             <button
               onClick={() => setView("map")}
@@ -323,20 +333,28 @@ function StoryPage() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-extrabold text-white">
               <Crown className="h-4 w-4 text-[#F5B027] shrink-0" />
-              <span className="truncate">Kraliyet Yolculuğu</span>
+              <span className="truncate">{view === "play" ? `Bölüm ${playStage}` : "Kraliyet Yolculuğu"}</span>
             </div>
-            <p className="text-[11px] text-[#F7CC72]/80 truncate">{activeRealm.name}</p>
+            <p className="text-[11px] text-[#F7CC72]/80 truncate">
+              {view === "play" ? getStageConfig(playStage).realmName : activeRealm.name}
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B027]/12 border border-[#F5B027]/30 px-2.5 py-1.5 text-[#F5B027]">
-              <Star className="h-3.5 w-3.5 fill-[#F5B027]" />
-              {realmStars}/30
+          {view === "play" ? (
+            <span className="shrink-0 rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-bold text-[#D7D2E2]">
+              {target.length} harf • {guesses.length}/6
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/5 border border-white/10 px-2.5 py-1.5 text-[#F7E7D3]">
-              <Coins className="h-3.5 w-3.5 text-[#F5B027]" />
-              {profile?.gold ?? 0}
-            </span>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B027]/12 border border-[#F5B027]/30 px-2.5 py-1.5 text-[#F5B027]">
+                <Star className="h-3.5 w-3.5 fill-[#F5B027]" />
+                {realmStars}/30
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/5 border border-white/10 px-2.5 py-1.5 text-[#F7E7D3]">
+                <Coins className="h-3.5 w-3.5 text-[#F5B027]" />
+                {profile?.gold ?? 0}
+              </span>
+            </div>
+          )}
         </div>
       </header>
 
@@ -411,16 +429,6 @@ function StoryPage() {
 
       {view === "play" && (
         <div className="mx-auto max-w-2xl px-3 sm:px-4 py-2 sm:py-3">
-          <div className="mx-auto mb-2 max-w-md flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7CC72]">Bölüm {playStage}</p>
-              <h2 className="text-lg font-extrabold text-white">{getStageConfig(playStage).realmName}</h2>
-            </div>
-            <span className="rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-bold text-[#D7D2E2]">
-              {target.length} harf • {guesses.length}/6
-            </span>
-          </div>
-
           <div
             className="grid justify-center gap-1.5"
             style={{
@@ -440,8 +448,16 @@ function StoryPage() {
                     return (
                       <div
                         key={col}
-                        className="flex aspect-square items-center justify-center rounded-lg border border-white/10 text-xl font-extrabold text-white"
-                        style={{ backgroundColor: bg }}
+                        className={`flex aspect-square items-center justify-center rounded-lg border border-white/10 text-xl font-extrabold text-white ${
+                          flipRow === row ? "tile-reveal" : ""
+                        }`}
+                        style={
+                          {
+                            backgroundColor: bg,
+                            "--tile-bg": bg,
+                            animationDelay: `${col * REVEAL_STEP_MS}ms`,
+                          } as CSSProperties
+                        }
                       >
                         {ch}
                       </div>

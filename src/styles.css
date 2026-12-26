@@ -138,6 +138,11 @@
   animation: flip 0.55s ease forwards;
 }
 
+/* Harfi çevirir; renk ancak karo yan döndüğünde ortaya çıkar. */
+.tile-reveal {
+  animation: tile-reveal 0.55s ease both;
+}
+
 .tile-correct {
   background: var(--color-correct) !important;
   border-color: var(--color-correct) !important;
@@ -232,6 +237,24 @@
   }
   100% {
     transform: rotateX(0);
+  }
+}
+@keyframes tile-reveal {
+  0% {
+    transform: rotateX(0);
+    background-color: #25202e;
+  }
+  49% {
+    transform: rotateX(90deg);
+    background-color: #25202e;
+  }
+  50% {
+    transform: rotateX(90deg);
+    background-color: var(--tile-bg);
+  }
+  100% {
+    transform: rotateX(0);
+    background-color: var(--tile-bg);
   }
 }
 @keyframes pop {

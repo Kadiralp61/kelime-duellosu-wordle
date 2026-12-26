@@ -616,6 +616,22 @@ function ProfilePage() {
           >
             {busy ? "İşleniyor..." : mode === "login" ? "Giriş Yap" : "Hesap Oluştur"}
           </button>
+
+          <p className="text-center text-[11px] leading-relaxed text-[#9E98A8]">
+            Kayıt olarak{" "}
+            <Link to="/gizlilik" className="font-semibold text-[#F5B027] underline underline-offset-2">
+              Gizlilik Politikası
+            </Link>{" "}
+            ve{" "}
+            <Link
+              to="/gizlilik"
+              hash="kvkk"
+              className="font-semibold text-[#F5B027] underline underline-offset-2"
+            >
+              KVKK Aydınlatma Metni
+            </Link>
+            &apos;ni kabul etmiş olursunuz.
+          </p>
         </form>
       </div>
     </main>

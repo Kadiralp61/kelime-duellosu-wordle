@@ -21,6 +21,10 @@ const navItems: NavItem[] = [
   { to: "/kilavuz", label: "Kılavuz" },
 ];
 
+/** Mobil (hamburger) menüde gösterilmeyenler; masaüstü gezinmede kalırlar. */
+const HIDDEN_IN_MOBILE_MENU = ["/maraton", "/liderlik"];
+const mobileNavItems = navItems.filter((item) => !HIDDEN_IN_MOBILE_MENU.includes(item.to));
+
 type BrandAnimVariant = 0 | 1 | 2;
 
 const BRAND_SPARKS = [
@@ -274,7 +278,7 @@ export function SiteHeader() {
       {open && (
         <div className="md:hidden border-t border-white/10 bg-[#18141E]/96 backdrop-blur-xl">
           <nav className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-1">
-            {navItems.map((item) => (
+            {mobileNavItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}

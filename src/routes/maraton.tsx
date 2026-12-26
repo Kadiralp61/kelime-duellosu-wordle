@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   evaluateGuess,
@@ -471,17 +471,13 @@ function MarathonPage() {
         </div>
 
         <div className="card-soft p-3 sm:p-4">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
-                {config.length} harf • {config.difficulty}
-              </p>
-              <h2 className="text-lg font-extrabold text-white mt-1">Kelimeyi bul</h2>
-            </div>
-            <div className="text-right">
-              <p className="text-[11px] text-[#9E98A8]">Geçilen</p>
-              <p className="text-xl font-extrabold text-[#F5B027]">{passed}</p>
-            </div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-[11px]">
+            <p className="font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
+              {config.length} harf • {config.difficulty}
+            </p>
+            <p className="text-[#9E98A8]">
+              Geçilen <span className="ml-1 text-sm font-extrabold text-[#F5B027]">{passed}</span>
+            </p>
           </div>
 
           {/* Grid */}
@@ -492,7 +488,11 @@ function MarathonPage() {
               const guess = row ? row.guess : isCurrent ? current : "";
               const guessLetters = letters(guess).concat(Array(Math.max(0, wordLen - letters(guess).length)).fill(""));
               return (
-                <div key={rowIdx} className="flex gap-2">
+                <div
+                  key={rowIdx}
+                  className="grid w-full justify-center gap-1.5"
+                  style={{ gridTemplateColumns: `repeat(${wordLen}, minmax(0, min(3rem, 6.5dvh)))` }}
+                >
                   {Array.from({ length: wordLen }).map((__, colIdx) => {
                     const ch = guessLetters[colIdx] || "";
                     const res = row?.result[colIdx];
@@ -501,12 +501,16 @@ function MarathonPage() {
                     else if (res === "present") cls = "bg-[#b59f3b] border-[#b59f3b] text-white";
                     else if (res === "absent") cls = "bg-[#3a3a3c] border-[#3a3a3c] text-white";
                     else if (ch) cls = "bg-[#3a3447] border-white/25 text-white";
-                    const size = wordLen >= 7 ? "h-10 w-10 sm:h-12 sm:w-12 text-lg" : "h-12 w-12 sm:h-14 sm:w-14 text-xl";
+                    const revealBg = res === "correct" ? "#538d4e" : res === "present" ? "#b59f3b" : "#3a3a3c";
                     return (
                       <div
                         key={colIdx}
-                        className={`${size} rounded-xl flex items-center justify-center font-extrabold uppercase transition ${cls} ${flipRow === rowIdx ? "animate-flip-in" : ""}`}
-                        style={flipRow === rowIdx ? { animationDelay: `${colIdx * 90}ms` } : undefined}
+                        className={`flex aspect-square rounded-lg text-xl items-center justify-center font-extrabold uppercase transition ${cls} ${flipRow === rowIdx ? "tile-reveal" : ""}`}
+                        style={
+                          flipRow === rowIdx
+                            ? ({ "--tile-bg": revealBg, animationDelay: `${colIdx * 90}ms` } as CSSProperties)
+                            : undefined
+                        }
                       >
                         {ch}
                       </div>

@@ -30,9 +30,9 @@ export const Route = createFileRoute("/daily")({
 const MAX_TRIES = 6;
 
 function statusClass(result: LetterResult): string {
-  if (result === "correct") return "bg-emerald-600 border-emerald-500 text-white";
-  if (result === "present") return "bg-amber-500 border-amber-400 text-white";
-  return "bg-slate-700 border-slate-600 text-slate-300";
+  if (result === "correct") return "bg-[#538d4e] border-[#538d4e] text-white";
+  if (result === "present") return "bg-[#b59f3b] border-[#b59f3b] text-white";
+  return "bg-[#3a3a3c] border-[#3a3a3c] text-white";
 }
 
 function DailyPage() {
@@ -153,74 +153,64 @@ function DailyPage() {
 
   if (loading) {
     return (
-      <main className="min-h-full flex items-center justify-center text-slate-400">
+      <main className="min-h-full flex items-center justify-center text-[#9E98A8]">
         Yükleniyor…
       </main>
     );
   }
 
   return (
-    <div className="h-full min-h-0 overflow-hidden bg-transparent text-white flex flex-col items-center justify-between p-3 sm:p-4 relative">
+    <div className="h-full min-h-0 overflow-y-auto overflow-x-hidden bg-transparent text-white flex flex-col items-center justify-between px-3 py-1.5 sm:px-4 sm:py-3 relative">
       <ConfettiBurst show={modalOpen && won} />
-      <div className="w-full max-w-lg flex items-center justify-between mt-1 mb-2">
-        <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
+      <div className="w-full max-w-lg flex items-center justify-between mb-1">
+        <Link to="/" className="text-sm text-[#9E98A8] hover:text-white transition">
           ← Ana Sayfa
         </Link>
         <div className="text-center">
-          <h1 className="text-2xl font-extrabold flex items-center gap-2 justify-center">
+          <h1 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 justify-center">
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-6 w-6 text-[#2DD4BF]" />
+              <CalendarDays className="h-5 w-5 text-[#2DD4BF]" />
               <span>Günlük Mod</span>
             </span>
           </h1>
-          <p className="text-xs text-[#9BCFCC] mt-0.5">
-            {state?.stats ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Flame className="h-4 w-4 text-amber-400" />
-                <span>
-                  {state.stats.currentStreak} günlük seri · {state.stats.wins}/{state.stats.games}
-                </span>
-              </span>
-            ) : (
-              "Her gün tek hakkın var!"
-            )}
-          </p>
-          {state?.signedIn && state.wallet && (
-            <div className="mt-1 flex items-center justify-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
-                <Coins className="h-4 w-4 text-[#F5B027]" />
-                <span>{state.wallet.gold} altın</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">
-                <Shield className="h-4 w-4 text-sky-400" />
-                <span>{state.wallet.shields} kalkan</span>
-              </span>
-            </div>
-          )}
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#2DD4BF]/20 bg-[#133C42]/60 text-[#9BE7DB] hover:bg-[#2DD4BF]/10 hover:text-white transition"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-[#D7D2E2] hover:bg-white/10 hover:text-white transition"
           aria-label="İstatistikleri gör"
         >
           <BarChart3 className="h-4 w-4" />
         </button>
       </div>
 
-      {state?.signedIn && (
-        <div className="mb-1 flex items-center gap-3 text-[11px] text-[#9BCFCC]">
-          <Link to="/magaza" className="inline-flex items-center gap-1.5 hover:text-[#7FE7D8] transition">
-            <Store className="h-4 w-4" />
-            <span>Mağaza</span>
+      <div className="mb-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#B8B1C6]">
+        {state?.stats ? (
+          <span className="inline-flex items-center gap-1">
+            <Flame className="h-3.5 w-3.5 text-[#F5B027]" />
+            {state.stats.currentStreak} günlük seri · {state.stats.wins}/{state.stats.games}
+          </span>
+        ) : (
+          <span>Her gün tek hakkın var!</span>
+        )}
+        {state?.signedIn && state.wallet && (
+          <span className="inline-flex items-center gap-1">
+            <Shield className="h-3.5 w-3.5 text-sky-400" />
+            {state.wallet.shields} kalkan
+          </span>
+        )}
+        {state?.signedIn && (
+          <Link to="/magaza" className="inline-flex items-center gap-1 hover:text-white transition">
+            <Store className="h-3.5 w-3.5" />
+            Mağaza
           </Link>
-          {state?.shieldUsed && (
-            <span className="inline-flex items-center gap-1.5 text-sky-300">
-              <Shield className="h-4 w-4 text-sky-400" />
-              <span>Bugün kalkan kullanıldı</span>
-            </span>
-          )}
-        </div>
-      )}
+        )}
+        {state?.signedIn && state.shieldUsed && (
+          <span className="inline-flex items-center gap-1 text-sky-300">
+            <Shield className="h-3.5 w-3.5 text-sky-400" />
+            Bugün kalkan kullanıldı
+          </span>
+        )}
+      </div>
 
       {shieldNotice > 0 && (
         <div className="mb-2 w-full max-w-md flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-center text-xs font-semibold text-sky-200">
@@ -233,7 +223,7 @@ function DailyPage() {
 
       {err && <p className="mb-2 text-sm text-rose-400 text-center max-w-sm">{err}</p>}
 
-      <section className="card-soft border border-[#2DD4BF]/15 p-2.5 sm:p-4 my-auto">
+      <section className="card-soft p-2.5 sm:p-3 my-auto">
         <div className="grid grid-rows-6 gap-1.5">
           {Array.from({ length: MAX_TRIES }).map((_, rowIndex) => {
             const g = guesses[rowIndex];
@@ -244,18 +234,18 @@ function DailyPage() {
               <div key={rowIndex} className="grid grid-cols-5 gap-1.5">
                 {Array.from({ length: WORD_LEN }).map((_, colIndex) => {
                   let letter = "";
-                  let cls = "bg-slate-900 border-slate-800 text-white";
+                  let cls = "bg-[#25202E] border-white/10 text-white";
                   if (g) {
                     letter = g.guess[colIndex] ?? "";
                     cls = statusClass(result![colIndex] ?? "absent");
                   } else if (isRow && currentGuess[colIndex]) {
                     letter = currentGuess[colIndex];
-                    cls = "bg-slate-800 border-slate-500 text-white animate-pulse";
+                    cls = "bg-[#332B3F] border-white/25 text-white animate-pulse";
                   }
                   return (
                     <div
                       key={colIndex}
-                      className={`w-11 h-11 sm:w-12 sm:h-12 border-2 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase transition-all duration-300 ${cls}`}
+                      className={`size-[min(3rem,6.5dvh)] border-2 rounded-lg flex items-center justify-center text-xl font-black uppercase transition-all duration-300 ${cls}`}
                     >
                       {letter}
                     </div>
@@ -287,7 +277,7 @@ function DailyPage() {
         }}
         keyState={keyState}
         disabled={finished || submitting}
-        className="mb-1"
+        className="mt-2"
       />
 
       <DailyStatsModal

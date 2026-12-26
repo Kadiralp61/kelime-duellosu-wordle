@@ -700,7 +700,7 @@ function MarathonArt() {
   return (
     <div className="relative w-[150px] h-[150px] sm:w-[190px] sm:h-[190px] lg:w-[210px] lg:h-[210px] shrink-0">
       <div className="absolute inset-0 rounded-full bg-[#F5B027]/12 blur-2xl" />
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-[-10deg]">
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-max rotate-[-10deg]">
         <div className="grid grid-cols-3 gap-2">
           <Tile color="#F5B027" letter="M" dark />
           <Tile color="#E8E6EE" letter="A" dark />
@@ -710,8 +710,8 @@ function MarathonArt() {
           <Tile color="#E8E6EE" letter="N" dark />
         </div>
       </div>
-      <div className="absolute top-2 right-2 text-[#FFD38A]">
-        <Flame className="h-10 w-10" />
+      <div className="absolute -top-5 left-1 sm:-top-2 text-[#FFD38A]">
+        <Flame className="h-8 w-8 sm:h-10 sm:w-10" />
       </div>
     </div>
   );

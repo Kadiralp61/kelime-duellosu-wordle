@@ -220,7 +220,11 @@ function SoloPage() {
           </div>
         </div>
         <button
-          onClick={() => startGame(length, difficulty, target)}
+          onClick={(e) => {
+            // Odak butonda kalırsa fiziksel Enter tahmini göndermek yerine turu sıfırlar.
+            e.currentTarget.blur();
+            startGame(length, difficulty, target);
+          }}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           Yeni Tur

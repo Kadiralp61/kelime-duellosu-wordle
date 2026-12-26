@@ -28,6 +28,8 @@ export function GameKeyboard({
   return (
     <div
       className={`w-full max-w-2xl mx-auto flex flex-col items-stretch gap-1.5 select-none px-1 ${className}`}
+      // Fareyle basılan tuş odağı almasın; yoksa fiziksel Enter o tuşu bir kez daha tetikler.
+      onMouseDown={(e) => e.preventDefault()}
     >
       <div className="flex gap-1 justify-center">
         {ROW1.map((k) => (
