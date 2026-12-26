@@ -10,3 +10,5 @@
 *.woff2 binary
 *.ttf binary
 *.eot binary
+# Windows betikleri CRLF ister
+*.bat text eol=crlf
