@@ -184,6 +184,20 @@
     font-size: 0.8rem;
   }
 }
+@utility key-wide {
+  flex: 1.5 1 0;
+  min-width: 2.75rem;
+  max-width: 4.25rem;
+  font-size: 0.8rem;
+  @media (min-width: 641px) {
+    flex: 0 0 auto;
+    width: 4.25rem;
+    max-width: 4.25rem;
+  }
+  @media (max-width: 640px) {
+    font-size: 0.72rem;
+  }
+}
 .key-correct {
   background: var(--color-correct) !important;
   color: white !important;

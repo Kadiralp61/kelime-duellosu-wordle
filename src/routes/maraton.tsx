@@ -16,6 +16,7 @@ import { pageTitle, canonicalLink, BRAND } from "@/config/brand";
 import { describeError } from "@/lib/messages";
 import { Clock3, Coins, Flag, Flame, Play, RotateCcw, Trophy } from "lucide-react";
 import { ConfettiBurst } from "@/components/confetti-burst";
+import { GameKeyboard } from "@/components/game-keyboard";
 
 const MAX_GUESSES = 6;
 const MAX_REWARDED_STAGES = 15;
@@ -447,11 +448,11 @@ function MarathonPage() {
   const showStageClear = status === "won_stage";
 
   return (
-    <main className="h-full min-h-0 overflow-y-auto px-4 py-4 pt-4 sm:pt-6 relative">
+    <main className="h-full min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 relative">
       <ConfettiBurst show={status === "won_stage"} />
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-2xl">
         {/* Top bar */}
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <Link to="/" className="text-sm text-[#9E98A8] hover:text-white">← Çık</Link>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
@@ -469,8 +470,8 @@ function MarathonPage() {
           </div>
         </div>
 
-        <div className="card-soft p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="card-soft p-3 sm:p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
                 {config.length} harf • {config.difficulty}
@@ -484,7 +485,7 @@ function MarathonPage() {
           </div>
 
           {/* Grid */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-1.5">
             {Array.from({ length: MAX_GUESSES }).map((_, rowIdx) => {
               const row = rows[rowIdx];
               const isCurrent = rowIdx === rows.length && status === "playing";
@@ -535,33 +536,13 @@ function MarathonPage() {
 
           {/* Keyboard */}
           {!showStageClear && (
-            <div className="mt-5 space-y-1.5">
-              {KEY_ROWS.map((row, i) => (
-                <div key={i} className="flex justify-center gap-1.5">
-                  {row.map((k) => {
-                    const st = keyState[k];
-                    let cls = "bg-[#4a4458] text-white hover:bg-[#5a5468]";
-                    if (st === "correct") cls = "bg-[#538d4e] text-white";
-                    else if (st === "present") cls = "bg-[#b59f3b] text-white";
-                    else if (st === "absent") cls = "bg-[#2f2a39] text-[#8a8596]";
-                    const wide = k === "ENTER" || k === "BACK";
-                    return (
-                      <button
-                        key={k}
-                        onClick={() => onKey(k)}
-                        className={`${wide ? "px-2 sm:px-3 text-[11px]" : "w-8 sm:w-9"} h-11 sm:h-12 rounded-lg font-bold text-sm transition ${cls}`}
-                      >
-                        {k === "BACK" ? "⌫" : k}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+            <div className="mt-3">
+              <GameKeyboard onKey={onKey} keyState={keyState} />
             </div>
           )}
         </div>
 
-        <p className="mt-4 text-center text-[11px] text-[#7f7a8a]">
+        <p className="mt-2 text-center text-[11px] text-[#7f7a8a]">
           {passed >= MAX_REWARDED_STAGES
             ? "15 aşamayı geçtin! Oynamaya devam edebilirsin, ödül limiti doldu."
             : `Bu koşuda potansiyel ödül: ${potentialGold} altın (max 15 aşama).`}
@@ -570,12 +551,6 @@ function MarathonPage() {
     </main>
   );
 }
-
-const KEY_ROWS = [
-  ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
-  ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
-  ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "BACK"],
-];
 
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (

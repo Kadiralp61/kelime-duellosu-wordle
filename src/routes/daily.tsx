@@ -9,6 +9,7 @@ import { describeError } from "@/lib/messages";
 import { DailyStatsModal } from "@/components/daily-stats-modal";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
 import { ConfettiBurst } from "@/components/confetti-burst";
+import { GameKeyboard } from "@/components/game-keyboard";
 
 export const Route = createFileRoute("/daily")({
   head: () => ({
@@ -27,12 +28,6 @@ export const Route = createFileRoute("/daily")({
 });
 
 const MAX_TRIES = 6;
-
-const KEYBOARD_ROWS = [
-  ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
-  ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
-  ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"],
-];
 
 function statusClass(result: LetterResult): string {
   if (result === "correct") return "bg-emerald-600 border-emerald-500 text-white";
@@ -167,7 +162,7 @@ function DailyPage() {
   return (
     <div className="h-full min-h-0 overflow-hidden bg-transparent text-white flex flex-col items-center justify-between p-3 sm:p-4 relative">
       <ConfettiBurst show={modalOpen && won} />
-      <div className="w-full max-w-lg flex items-center justify-between mt-2 mb-4">
+      <div className="w-full max-w-lg flex items-center justify-between mt-1 mb-2">
         <Link to="/" className="text-sm text-slate-400 hover:text-white transition">
           ← Ana Sayfa
         </Link>
@@ -213,7 +208,7 @@ function DailyPage() {
       </div>
 
       {state?.signedIn && (
-        <div className="mb-2 flex items-center gap-3 text-[11px] text-[#9BCFCC]">
+        <div className="mb-1 flex items-center gap-3 text-[11px] text-[#9BCFCC]">
           <Link to="/magaza" className="inline-flex items-center gap-1.5 hover:text-[#7FE7D8] transition">
             <Store className="h-4 w-4" />
             <span>Mağaza</span>
@@ -238,15 +233,15 @@ function DailyPage() {
 
       {err && <p className="mb-2 text-sm text-rose-400 text-center max-w-sm">{err}</p>}
 
-      <section className="card-soft border border-[#2DD4BF]/15 p-3 sm:p-4 my-auto">
-        <div className="grid grid-rows-6 gap-2">
+      <section className="card-soft border border-[#2DD4BF]/15 p-2.5 sm:p-4 my-auto">
+        <div className="grid grid-rows-6 gap-1.5">
           {Array.from({ length: MAX_TRIES }).map((_, rowIndex) => {
             const g = guesses[rowIndex];
             const isRow = rowIndex === isCurrentRow && !finished;
             const result = g ? parseResult(g.result) : null;
 
             return (
-              <div key={rowIndex} className="grid grid-cols-5 gap-2">
+              <div key={rowIndex} className="grid grid-cols-5 gap-1.5">
                 {Array.from({ length: WORD_LEN }).map((_, colIndex) => {
                   let letter = "";
                   let cls = "bg-slate-900 border-slate-800 text-white";
@@ -260,7 +255,7 @@ function DailyPage() {
                   return (
                     <div
                       key={colIndex}
-                      className={`w-12 h-12 sm:w-14 sm:h-14 border-2 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase transition-all duration-300 ${cls}`}
+                      className={`w-11 h-11 sm:w-12 sm:h-12 border-2 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase transition-all duration-300 ${cls}`}
                     >
                       {letter}
                     </div>
@@ -284,41 +279,16 @@ function DailyPage() {
         </div>
       )}
 
-      <div className="w-full max-w-lg mb-2 flex flex-col gap-1.5 px-1">
-        {KEYBOARD_ROWS.map((row, rowIndex) => (
-          <div key={rowIndex} className="flex justify-center gap-1">
-            {row.map((key) => {
-              const isSpecial = key === "ENTER" || key === "SİL";
-              const result = keyState[key];
-              const cls = isSpecial
-                ? "px-3 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#081C1E] font-extrabold"
-                : `flex-1 ${
-                    result === "correct"
-                      ? "bg-emerald-600 text-white"
-                      : result === "present"
-                        ? "bg-amber-500 text-white"
-                        : result === "absent"
-                          ? "bg-slate-900 text-slate-500 border border-slate-800"
-                          : "bg-slate-800 text-white hover:bg-slate-700"
-                  }`;
-              return (
-                <button
-                  key={key}
-                  onClick={() => {
-                    if (key === "ENTER") void handleSubmit();
-                    else if (key === "SİL") handleDelete();
-                    else handleChar(key);
-                  }}
-                  disabled={finished || submitting}
-                  className={`h-12 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-center active:scale-95 disabled:opacity-50 ${cls}`}
-                >
-                  {key}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <GameKeyboard
+        onKey={(k) => {
+          if (k === "ENTER") void handleSubmit();
+          else if (k === "BACK") handleDelete();
+          else handleChar(k);
+        }}
+        keyState={keyState}
+        disabled={finished || submitting}
+        className="mb-1"
+      />
 
       <DailyStatsModal
         isOpen={modalOpen}
