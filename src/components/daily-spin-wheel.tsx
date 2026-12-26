@@ -236,7 +236,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
                   const iconPos = polar(cx, cy, r * 0.42, mid);
                   const label = rw.label.replace(" Seri Kalkanı", " Kalkan").replace(" Altın", "");
                   const suffix = rw.key.startsWith("gold_") ? "Altın" : rw.key === "shield_1" ? "Kalkan" : "XP";
-                  const big = rw.label.replace(" Seri Kalkanı", "");
+                  const big = rw.label.replace(" Seri Kalkanı", " Kalkan");
                   return (
                     <g key={rw.key}>
                       <path d={arcPath(cx, cy, r, start, end)} fill={`url(#sl-${rw.key})`} stroke="#F5B027" strokeWidth="1" strokeOpacity="0.35" />
@@ -267,18 +267,25 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
                   const p = polar(cx, cy, r + 2, i * SLICE_ANGLE);
                   return <circle key={i} cx={p.x} cy={p.y} r="3.2" fill="#FFE7A6" filter="url(#gold-glow)" />;
                 })}
-
-                {/* center hub */}
-                <circle cx={cx} cy={cy} r="34" fill="url(#hub-g)" stroke="#FFE7A6" strokeWidth="3" />
-                <circle cx={cx} cy={cy} r="27" fill="none" stroke="#7A4A0A" strokeWidth="1" strokeOpacity="0.45" />
-                <text x={cx} y={cy - 2} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="900" fill="#2B1A08" fontFamily="inherit">
-                  ÇEVİR
-                </text>
-                <text x={cx} y={cy + 14} textAnchor="middle" dominantBaseline="middle" fontSize="14">
-                  👑
-                </text>
               </g>
+
+              {/* Orta göbek: çarkla birlikte dönmez */}
+              <circle cx={cx} cy={cy} r="34" fill="url(#hub-g)" stroke="#FFE7A6" strokeWidth="3" />
+              <circle cx={cx} cy={cy} r="27" fill="none" stroke="#7A4A0A" strokeWidth="1" strokeOpacity="0.45" />
+              <text x={cx} y={cy - 2} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="900" fill="#2B1A08" fontFamily="inherit">
+                ÇEVİR
+              </text>
+              <text x={cx} y={cy + 14} textAnchor="middle" dominantBaseline="middle" fontSize="14">
+                👑
+              </text>
             </svg>
+            <button
+              type="button"
+              onClick={() => void handleSpin()}
+              disabled={!canSpin}
+              aria-label="Çarkı çevir"
+              className="absolute left-1/2 top-1/2 z-10 h-[23%] w-[23%] -translate-x-1/2 -translate-y-1/2 rounded-full cursor-pointer transition hover:bg-white/15 active:bg-black/10 focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            />
           </div>
         </div>
 

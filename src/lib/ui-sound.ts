@@ -14,20 +14,19 @@ type Preset = {
   to: number;
   duration: number;
   peak: number;
-  noise: number;
 };
 
+// Düşük frekanslı, kısa ve yumuşak tonlar: tiz bileşen ve gürültü katmanı yok.
 const PRESETS: Record<SoundKind, Preset> = {
-  tap: { from: 620, to: 430, duration: 0.075, peak: 0.045, noise: 0.012 },
-  confirm: { from: 720, to: 980, duration: 0.11, peak: 0.05, noise: 0.008 },
-  "toggle-on": { from: 520, to: 880, duration: 0.12, peak: 0.05, noise: 0.006 },
-  "toggle-off": { from: 700, to: 420, duration: 0.1, peak: 0.04, noise: 0.006 },
+  tap: { from: 300, to: 190, duration: 0.07, peak: 0.05 },
+  confirm: { from: 320, to: 440, duration: 0.1, peak: 0.045 },
+  "toggle-on": { from: 280, to: 420, duration: 0.11, peak: 0.045 },
+  "toggle-off": { from: 360, to: 220, duration: 0.1, peak: 0.04 },
 };
 
 const MIN_INTERVAL_MS = 45;
 
 let audioContext: AudioContext | null = null;
-let noiseBuffer: AudioBuffer | null = null;
 let lastPlayedAt = 0;
 
 function getContext(): AudioContext | null {
@@ -46,18 +45,6 @@ function getContext(): AudioContext | null {
   }
 }
 
-function getNoiseBuffer(context: AudioContext): AudioBuffer {
-  if (!noiseBuffer || noiseBuffer.sampleRate !== context.sampleRate) {
-    const frames = Math.ceil(context.sampleRate * 0.03);
-    noiseBuffer = context.createBuffer(1, frames, context.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < frames; i += 1) {
-      data[i] = Math.random() * 2 - 1;
-    }
-  }
-  return noiseBuffer;
-}
-
 function addTone(
   context: AudioContext,
   start: number,
@@ -74,29 +61,12 @@ function addTone(
   oscillator.frequency.setValueAtTime(from, start);
   oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(peak, start + 0.006);
+  gain.gain.exponentialRampToValueAtTime(peak, start + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(start);
   oscillator.stop(start + duration + 0.01);
-}
-
-function addNoiseTick(context: AudioContext, start: number, duration: number, peak: number) {
-  const source = context.createBufferSource();
-  source.buffer = getNoiseBuffer(context);
-
-  const filter = context.createBiquadFilter();
-  filter.type = "highpass";
-  filter.frequency.value = 1800;
-
-  const gain = context.createGain();
-  gain.gain.setValueAtTime(peak, start);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-  source.connect(filter).connect(gain).connect(context.destination);
-  source.start(start);
-  source.stop(start + duration + 0.01);
 }
 
 export function isSoundEnabled(): boolean {
@@ -148,10 +118,9 @@ function playSound(kind: SoundKind, force = false): void {
     preset.from * variation * 2,
     preset.to * variation * 2,
     preset.duration * 0.55,
-    preset.peak * 0.22,
+    preset.peak * 0.12,
     "triangle",
   );
-  addNoiseTick(context, start, Math.min(0.018, preset.duration), preset.noise);
 }
 
 /** Buton, bağlantı ve benzeri etkileşimli öğeler için kısa bir tıklama sesi. */

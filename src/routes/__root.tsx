@@ -17,6 +17,7 @@ import { BottomNav } from "../components/bottom-nav";
 import { AmbientBackground } from "../components/ambient-background";
 import { BRAND, pageTitle, siteUrl } from "../config/brand";
 import { useUiSound } from "../hooks/use-ui-sound";
+import { useStoryPlaying } from "@/lib/game-chrome";
 
 function NotFoundComponent() {
   return (
@@ -168,7 +169,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useUiSound();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const game = isGameRoute(pathname);
+  const storyPlaying = useStoryPlaying();
+  const game = isGameRoute(pathname) || (pathname === "/story" && storyPlaying);
 
   return (
     <QueryClientProvider client={queryClient}>

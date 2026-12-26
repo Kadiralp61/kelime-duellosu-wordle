@@ -11,6 +11,7 @@ import {
 import { pickWord, type Difficulty, type WordLength } from "@/lib/solo-words";
 import { pageTitle, canonicalLink } from "@/config/brand";
 import { ConfettiBurst } from "@/components/confetti-burst";
+import { GameKeyboard } from "@/components/game-keyboard";
 
 const SOLO_MAX_GUESSES = 6;
 const SOLO_DESCRIPTION =
@@ -219,7 +220,11 @@ function SoloPage() {
           </div>
         </div>
         <button
-          onClick={() => startGame(length, difficulty, target)}
+          onClick={(e) => {
+            // Odak butonda kalırsa fiziksel Enter tahmini göndermek yerine turu sıfırlar.
+            e.currentTarget.blur();
+            startGame(length, difficulty, target);
+          }}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           Yeni Tur
@@ -299,7 +304,7 @@ function SoloPage() {
 
         {status === "playing" ? (
           <div className="mt-6">
-            <Keyboard onKey={onKey} keyState={keyState} />
+            <GameKeyboard onKey={onKey} keyState={keyState} />
           </div>
         ) : (
           <div className="mt-8 card-soft p-6 text-center animate-fade-in">
@@ -321,61 +326,5 @@ function SoloPage() {
         )}
       </div>
     </main>
-  );
-}
-
-const ROW1 = "ERTYUIOPĞÜ".split("");
-const ROW2 = "ASDFGHJKLŞİ".split("");
-const ROW3 = "ZCVBNMÖÇ".split("");
-
-function Keyboard({
-  onKey,
-  keyState,
-}: {
-  onKey: (k: string) => void;
-  keyState: Record<string, LetterResult>;
-}) {
-  function keyClass(k: string) {
-    const s = keyState[k];
-    return `key ${s ? `key-${s}` : ""}`;
-  }
-  return (
-    <div className="max-w-2xl mx-auto flex flex-col items-stretch gap-1.5 select-none px-1">
-      <div className="flex gap-1 justify-center">
-        {ROW1.map((k) => (
-          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
-            {k}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-1 justify-center">
-        {ROW2.map((k) => (
-          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
-            {k}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-1 justify-center">
-        <button
-          className="key"
-          style={{ flex: "1.6 1 0", minWidth: "3.25rem" }}
-          onClick={() => onKey("ENTER")}
-        >
-          ENTER
-        </button>
-        {ROW3.map((k) => (
-          <button key={k} className={keyClass(k)} onClick={() => onKey(k)}>
-            {k}
-          </button>
-        ))}
-        <button
-          className="key"
-          style={{ flex: "1.3 1 0", minWidth: "2.5rem" }}
-          onClick={() => onKey("BACK")}
-        >
-          ⌫
-        </button>
-      </div>
-    </div>
   );
 }

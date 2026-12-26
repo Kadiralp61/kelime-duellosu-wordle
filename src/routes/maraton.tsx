@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   evaluateGuess,
@@ -16,6 +16,7 @@ import { pageTitle, canonicalLink, BRAND } from "@/config/brand";
 import { describeError } from "@/lib/messages";
 import { Clock3, Coins, Flag, Flame, Play, RotateCcw, Trophy } from "lucide-react";
 import { ConfettiBurst } from "@/components/confetti-burst";
+import { GameKeyboard } from "@/components/game-keyboard";
 
 const MAX_GUESSES = 6;
 const MAX_REWARDED_STAGES = 15;
@@ -447,11 +448,11 @@ function MarathonPage() {
   const showStageClear = status === "won_stage";
 
   return (
-    <main className="h-full min-h-0 overflow-y-auto px-4 py-4 pt-4 sm:pt-6 relative">
+    <main className="h-full min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 relative">
       <ConfettiBurst show={status === "won_stage"} />
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-2xl">
         {/* Top bar */}
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <Link to="/" className="text-sm text-[#9E98A8] hover:text-white">← Çık</Link>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-3 py-1.5 text-xs font-semibold text-white">
@@ -469,29 +470,29 @@ function MarathonPage() {
           </div>
         </div>
 
-        <div className="card-soft p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
-                {config.length} harf • {config.difficulty}
-              </p>
-              <h2 className="text-lg font-extrabold text-white mt-1">Kelimeyi bul</h2>
-            </div>
-            <div className="text-right">
-              <p className="text-[11px] text-[#9E98A8]">Geçilen</p>
-              <p className="text-xl font-extrabold text-[#F5B027]">{passed}</p>
-            </div>
+        <div className="card-soft p-3 sm:p-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-[11px]">
+            <p className="font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
+              {config.length} harf • {config.difficulty}
+            </p>
+            <p className="text-[#9E98A8]">
+              Geçilen <span className="ml-1 text-sm font-extrabold text-[#F5B027]">{passed}</span>
+            </p>
           </div>
 
           {/* Grid */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-1.5">
             {Array.from({ length: MAX_GUESSES }).map((_, rowIdx) => {
               const row = rows[rowIdx];
               const isCurrent = rowIdx === rows.length && status === "playing";
               const guess = row ? row.guess : isCurrent ? current : "";
               const guessLetters = letters(guess).concat(Array(Math.max(0, wordLen - letters(guess).length)).fill(""));
               return (
-                <div key={rowIdx} className="flex gap-2">
+                <div
+                  key={rowIdx}
+                  className="grid w-full justify-center gap-1.5"
+                  style={{ gridTemplateColumns: `repeat(${wordLen}, minmax(0, min(3rem, 6.5dvh)))` }}
+                >
                   {Array.from({ length: wordLen }).map((__, colIdx) => {
                     const ch = guessLetters[colIdx] || "";
                     const res = row?.result[colIdx];
@@ -500,12 +501,16 @@ function MarathonPage() {
                     else if (res === "present") cls = "bg-[#b59f3b] border-[#b59f3b] text-white";
                     else if (res === "absent") cls = "bg-[#3a3a3c] border-[#3a3a3c] text-white";
                     else if (ch) cls = "bg-[#3a3447] border-white/25 text-white";
-                    const size = wordLen >= 7 ? "h-10 w-10 sm:h-12 sm:w-12 text-lg" : "h-12 w-12 sm:h-14 sm:w-14 text-xl";
+                    const revealBg = res === "correct" ? "#538d4e" : res === "present" ? "#b59f3b" : "#3a3a3c";
                     return (
                       <div
                         key={colIdx}
-                        className={`${size} rounded-xl flex items-center justify-center font-extrabold uppercase transition ${cls} ${flipRow === rowIdx ? "animate-flip-in" : ""}`}
-                        style={flipRow === rowIdx ? { animationDelay: `${colIdx * 90}ms` } : undefined}
+                        className={`flex aspect-square rounded-lg text-xl items-center justify-center font-extrabold uppercase transition ${cls} ${flipRow === rowIdx ? "tile-reveal" : ""}`}
+                        style={
+                          flipRow === rowIdx
+                            ? ({ "--tile-bg": revealBg, animationDelay: `${colIdx * 90}ms` } as CSSProperties)
+                            : undefined
+                        }
                       >
                         {ch}
                       </div>
@@ -535,33 +540,13 @@ function MarathonPage() {
 
           {/* Keyboard */}
           {!showStageClear && (
-            <div className="mt-5 space-y-1.5">
-              {KEY_ROWS.map((row, i) => (
-                <div key={i} className="flex justify-center gap-1.5">
-                  {row.map((k) => {
-                    const st = keyState[k];
-                    let cls = "bg-[#4a4458] text-white hover:bg-[#5a5468]";
-                    if (st === "correct") cls = "bg-[#538d4e] text-white";
-                    else if (st === "present") cls = "bg-[#b59f3b] text-white";
-                    else if (st === "absent") cls = "bg-[#2f2a39] text-[#8a8596]";
-                    const wide = k === "ENTER" || k === "BACK";
-                    return (
-                      <button
-                        key={k}
-                        onClick={() => onKey(k)}
-                        className={`${wide ? "px-2 sm:px-3 text-[11px]" : "w-8 sm:w-9"} h-11 sm:h-12 rounded-lg font-bold text-sm transition ${cls}`}
-                      >
-                        {k === "BACK" ? "⌫" : k}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+            <div className="mt-3">
+              <GameKeyboard onKey={onKey} keyState={keyState} />
             </div>
           )}
         </div>
 
-        <p className="mt-4 text-center text-[11px] text-[#7f7a8a]">
+        <p className="mt-2 text-center text-[11px] text-[#7f7a8a]">
           {passed >= MAX_REWARDED_STAGES
             ? "15 aşamayı geçtin! Oynamaya devam edebilirsin, ödül limiti doldu."
             : `Bu koşuda potansiyel ödül: ${potentialGold} altın (max 15 aşama).`}
@@ -570,12 +555,6 @@ function MarathonPage() {
     </main>
   );
 }
-
-const KEY_ROWS = [
-  ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
-  ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
-  ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "BACK"],
-];
 
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (
