@@ -15,16 +15,14 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  evaluateGuess,
-  isTurkishWord,
-  isValidWord,
   letters,
+  parseResult,
   TR_LETTERS,
   trUpper,
   type LetterResult,
 } from "@/lib/game";
 import { canonicalLink, pageTitle, BRAND } from "@/config/brand";
-import { getStoryProgress, submitStoryStageResult, type StoryProfileState } from "@/lib/story.functions";
+import { getStoryProgress, startStoryStage, submitStoryGuess, type StoryProfileState } from "@/lib/story.functions";
 import {
   canPlayStage,
   countRealmStars,
@@ -37,7 +35,7 @@ import {
   starsForGuesses,
   type StoryStageProgress,
 } from "@/lib/story";
-import { isStoryGuessWord, pickStoryLength, pickStoryTarget } from "@/lib/story-words";
+import { describeError } from "@/lib/messages";
 import { ConfettiBurst } from "@/components/confetti-burst";
 import { GameKeyboard } from "@/components/game-keyboard";
 import { setStoryPlaying } from "@/lib/game-chrome";
@@ -69,7 +67,8 @@ const REVEAL_FLIP_MS = 550;
 
 function StoryPage() {
   const fetchProgress = useServerFn(getStoryProgress);
-  const submitResult = useServerFn(submitStoryStageResult);
+  const beginStage = useServerFn(startStoryStage);
+  const sendGuess = useServerFn(submitStoryGuess);
 
   const [signedIn, setSignedIn] = useState(false);
   const [profile, setProfile] = useState<StoryProfileState | null>(null);
@@ -79,9 +78,9 @@ function StoryPage() {
   const [view, setView] = useState<View>("map");
   const [selectedStage, setSelectedStage] = useState<number | null>(null);
   const [playStage, setPlayStage] = useState<number>(1);
-  const [attempt, setAttempt] = useState(0);
-  const [excludeWords, setExcludeWords] = useState<string[]>([]);
+  const [sessionId, setSessionId] = useState("");
 
+  // Kelime sunucuda kalır; burada yalnızca aynı uzunlukta bir yer tutucu bulunur.
   const [target, setTarget] = useState<string>("");
   const [guesses, setGuesses] = useState<Array<{ guess: string; result: LetterResult[] }>>([]);
   const [draft, setDraft] = useState("");
@@ -137,95 +136,87 @@ function StoryPage() {
     return () => cancelAnimationFrame(frame);
   }, [loading, view, storyStage]);
 
-  function startStage(stage: number, isRetry = false, previousWord?: string) {
+  async function startStage(stage: number) {
     if (!signedIn) {
       setSelectedStage(stage);
       return;
     }
-    const cfg = getStageConfig(stage);
+    if (busy) return;
     const check = canPlayStage(stage, storyStage, storyStars);
     if (!check.ok) {
       setError(check.reason ?? "Bu bölüm kilitli.");
       return;
     }
-    const len = pickStoryLength(cfg.stage, cfg.lengths);
-    const completed = Boolean(storyStars[String(stage)]);
-    const sameSessionReplay = !isRetry && Boolean(target) && playStage === stage;
-    const shouldVary = isRetry || completed || sameSessionReplay;
-    const prev = previousWord ?? (shouldVary ? target : undefined);
-    const nextAttempt = isRetry ? attempt + 1 : shouldVary ? Math.max(1, attempt + 1) : 0;
-    const nextExclude = prev ? [...excludeWords, prev].filter(Boolean) : isRetry ? excludeWords : [];
-    const word = pickStoryTarget({ stage, length: len, attempt: nextAttempt, exclude: nextExclude });
-    setPlayStage(stage);
-    setAttempt(nextAttempt);
-    setExcludeWords(nextExclude);
-    setTarget(word);
-    setGuesses([]);
-    setDraft("");
-    setFlipRow(null);
-    setPlayError(null);
-    setLastResult(null);
-    setSelectedStage(null);
-    setView("play");
+    setBusy(true);
+    setError(null);
+    try {
+      const started = await beginStage({ data: { stage } });
+      setSessionId(started.sessionId);
+      setPlayStage(stage);
+      setTarget("?".repeat(started.length));
+      setGuesses(started.guesses.map((g) => ({ guess: g.guess, result: parseResult(g.result) })));
+      setDraft("");
+      setFlipRow(null);
+      setPlayError(null);
+      setLastResult(null);
+      setView("play");
+    } catch (e) {
+      setError(describeError(e, "Bölüm başlatılamadı. Tekrar dene."));
+    } finally {
+      setSelectedStage(null);
+      setBusy(false);
+    }
   }
 
   const submitGuess = useCallback(async () => {
     if (view !== "play" || !target || busy) return;
     const word = trUpper(draft.trim());
-    const len = target.length;
-    if (word.length !== len || !isValidWord(word, len)) {
-      setPlayError(`${len} harfli geçerli bir kelime gir.`);
+    if (letters(word).length !== target.length) {
+      setPlayError(`${target.length} harfli geçerli bir kelime gir.`);
       return;
     }
     setPlayError(null);
-    const inDict = target.length === 5 ? await isTurkishWord(word) : isStoryGuessWord(word, target.length);
-    if (!inDict) {
-      setPlayError("Bu kelime Türkçe sözlükte yok.");
-      return;
-    }
-    const result = evaluateGuess(word, target);
-    const next = [...guesses, { guess: word, result }];
-    setGuesses(next);
-    setFlipRow(guesses.length);
-    setDraft("");
-    const won = result.every((r) => r === "correct");
-    if (won || next.length >= 6) {
-      setBusy(true);
-      try {
+    setBusy(true);
+    try {
+      const res = await sendGuess({ data: { sessionId, guess: word } });
+      setGuesses((prev) => [...prev, { guess: word, result: parseResult(res.result) }]);
+      setFlipRow(guesses.length);
+      setDraft("");
+      const reward = res.reward;
+      if (reward) {
         // Sonuç ekranı, son satırın harf animasyonu bitmeden açılmasın
-        const [res] = await Promise.all([
-          submitResult({ data: { stage: playStage, won, guesses: next.length } }),
-          new Promise((r) => setTimeout(r, (len - 1) * REVEAL_STEP_MS + REVEAL_FLIP_MS + 250)),
-        ]);
+        await new Promise((r) =>
+          setTimeout(r, (target.length - 1) * REVEAL_STEP_MS + REVEAL_FLIP_MS + 250),
+        );
         setProfile((p) =>
           p
             ? {
                 ...p,
-                xp: res.totalXp,
-                level: res.level,
-                story_stage: res.storyStage,
-                story_stars: res.storyStars,
-                trophies: res.trophies,
-                gold: res.gold,
+                xp: reward.totalXp,
+                level: reward.level,
+                story_stage: reward.storyStage,
+                story_stars: reward.storyStars,
+                trophies: reward.trophies,
+                gold: reward.gold,
               }
             : p,
         );
         setLastResult({
           stage: playStage,
-          won,
-          stars: res.stars,
-          xpEarned: res.xpEarned,
-          goldEarned: res.goldEarned,
-          target,
+          won: res.won,
+          stars: reward.stars,
+          xpEarned: reward.xpEarned,
+          goldEarned: reward.goldEarned,
+          target: res.target ?? "",
         });
         setView("result");
-      } catch (e) {
-        setPlayError(e instanceof Error && e.message !== "UNKNOWN" ? e.message : "Sonuç kaydedilemedi.");
-      } finally {
-        setBusy(false);
       }
+    } catch (e) {
+      setPlayError(describeError(e, "Tahmin gönderilemedi. Tekrar dene."));
+    } finally {
+      setBusy(false);
     }
-  }, [view, target, busy, draft, guesses, playStage, submitResult]);
+  }, [view, target, busy, draft, guesses.length, sessionId, playStage, sendGuess]);
 
   const handleChar = useCallback(
     (ch: string) => {
@@ -516,7 +507,7 @@ function StoryPage() {
 
             <div className="mt-6 flex flex-col gap-2">
               <button
-                onClick={() => startStage(playStage, true, target)}
+                onClick={() => startStage(playStage)}
                 className="h-11 rounded-xl bg-[#F5B027] text-[#18141E] text-sm font-extrabold"
               >
                 Tekrar Oyna (Farklı Kelime)

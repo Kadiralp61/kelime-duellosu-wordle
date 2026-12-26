@@ -22,8 +22,12 @@ jobs:
           SUPABASE_URL: https://ynxzvhuirfdrrlmswyha.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_yY3wj9Ad5EDPsJHTIGQVzQ_zJvArwcO
         run: |
-          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+          code=$(curl -sS -o body.txt -w "%{http_code}" \
             -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
             "${SUPABASE_URL}/rest/v1/leaderboard_duel?select=id&limit=1")
           echo "HTTP ${code}"
-          test "${code}" = "200"
+          if [ "${code}" != "200" ]; then
+            # Neden basarisiz oldugu gunlukte gorunsun (anahtar mi, yetki mi).
+            cat body.txt
+            exit 1
+          fi

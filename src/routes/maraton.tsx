@@ -5,15 +5,21 @@ import {
   evaluateGuess,
   isAllCorrect,
   letters,
+  parseResult,
   trUpper,
   TR_LETTERS,
   type LetterResult,
 } from "@/lib/game";
-import { pickWord, type Difficulty, type WordLength } from "@/lib/solo-words";
-import { submitMarathonRun } from "@/lib/marathon.functions";
+import { pickWord } from "@/lib/solo-words";
+import { stageConfig } from "@/lib/marathon";
+import {
+  finishMarathonRun,
+  startMarathonStage,
+  submitMarathonGuess,
+} from "@/lib/marathon.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { pageTitle, canonicalLink, BRAND } from "@/config/brand";
-import { describeError } from "@/lib/messages";
+import { describeError, errorCode } from "@/lib/messages";
 import { Clock3, Coins, Flag, Flame, Play, RotateCcw, Trophy } from "lucide-react";
 import { ConfettiBurst } from "@/components/confetti-burst";
 import { GameKeyboard } from "@/components/game-keyboard";
@@ -39,40 +45,6 @@ export const Route = createFileRoute("/maraton")({
 type Row = { guess: string; result: LetterResult[] };
 type Status = "idle" | "playing" | "won_stage" | "lost" | "timeout";
 
-type StageConfig = {
-  stage: number;
-  length: WordLength;
-  difficulty: Difficulty;
-  seconds: number;
-  reward: number;
-};
-
-function stageConfig(stage: number): StageConfig {
-  const s = Math.max(1, stage);
-  let length: WordLength = 5;
-  let difficulty: Difficulty = "kolay";
-  if (s <= 2) {
-    length = 5; difficulty = "kolay";
-  } else if (s === 3) {
-    length = 5; difficulty = "orta";
-  } else if (s === 4) {
-    length = 6; difficulty = "kolay";
-  } else if (s === 5) {
-    length = 6; difficulty = "orta";
-  } else if (s === 6) {
-    length = 6; difficulty = "zor";
-  } else if (s === 7) {
-    length = 7; difficulty = "kolay";
-  } else if (s === 8) {
-    length = 7; difficulty = "orta";
-  } else {
-    length = 7; difficulty = "zor";
-  }
-  const seconds = s <= 3 ? 150 : 120;
-  const reward = s <= 3 ? 3 : 5;
-  return { stage: s, length, difficulty, seconds, reward };
-}
-
 function rewardForStages(passed: number): number {
   let total = 0;
   for (let i = 1; i <= passed; i++) total += stageConfig(i).reward;
@@ -94,7 +66,13 @@ function newRunId(): string {
 }
 
 function MarathonPage() {
-  const submitRun = useServerFn(submitMarathonRun);
+  const submitRun = useServerFn(finishMarathonRun);
+  const beginStage = useServerFn(startMarathonStage);
+  const sendGuess = useServerFn(submitMarathonGuess);
+
+  // Giriş yapmış oyuncuda kelime ve sonuçlar sunucudadır; konukta null kalır.
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [runId, setRunId] = useState<string>(() => newRunId());
@@ -136,12 +114,14 @@ function MarathonPage() {
   }, []);
 
   const finishRun = useCallback(
-    async (finalPassed: number) => {
-      if (!userId) return;
+    async () => {
+      if (!sessionId) return;
       setSubmitting(true);
       setSubmitError(null);
       try {
-        const res = await submitRun({ data: { runId, stagesPassed: finalPassed } });
+        const res = await submitRun({ data: { runId } });
+        setPassed(res.stagesPassed);
+        setTarget(res.target);
         setSubmitResult({
           goldEarned: res.goldEarned,
           rewarded: res.rewarded,
@@ -153,7 +133,7 @@ function MarathonPage() {
         setSubmitting(false);
       }
     },
-    [runId, submitRun, userId],
+    [runId, sessionId, submitRun],
   );
 
   // Timer
@@ -189,12 +169,32 @@ function MarathonPage() {
     if (!ended) return;
     if (submittedRef.current === runId) return;
     submittedRef.current = runId;
-    void finishRun(passed);
-  }, [ended, finishRun, passed, runId]);
+    void finishRun();
+  }, [ended, finishRun, runId]);
 
-  function startStage(nextStage: number, carryUsed: string[], nextRunId?: string) {
+  async function startStage(nextStage: number, carryUsed: string[], nextRunId?: string) {
+    if (busy) return;
     const cfg = stageConfig(nextStage);
-    const word = pickWord(cfg.length, cfg.difficulty, carryUsed);
+    let word: string;
+    let nextSession: string | null = null;
+    setBusy(true);
+    try {
+      let online = Boolean(sessionId);
+      if (nextRunId) online = Boolean((await supabase.auth.getSession()).data.session);
+      if (online) {
+        const res = await beginStage({ data: { runId: nextRunId ?? runId, stage: nextStage } });
+        nextSession = res.sessionId;
+        word = "?".repeat(cfg.length);
+      } else {
+        word = pickWord(cfg.length, cfg.difficulty, carryUsed);
+      }
+    } catch (e) {
+      setErr(describeError(e, "Aşama başlatılamadı. Tekrar dene."));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    setSessionId(nextSession);
     const actualRunId = nextRunId ?? runId;
     if (nextRunId) setRunId(nextRunId);
     setStage(nextStage);
@@ -220,13 +220,7 @@ function MarathonPage() {
   }
 
   function startRun() {
-    const id = newRunId();
-    submittedRef.current = null;
-    setPassed(0);
-    setSubmitResult(null);
-    setSubmitError(null);
-    setUsedWords([]);
-    startStage(1, [], id);
+    void startStage(1, [], newRunId());
   }
 
   const isValidShape = useCallback(
@@ -238,15 +232,30 @@ function MarathonPage() {
     [wordLen],
   );
 
-  const submitGuess = useCallback(() => {
-    if (status !== "playing" || !target) return;
+  const submitGuess = useCallback(async () => {
+    if (status !== "playing" || !target || busy) return;
     const g = trUpper(current);
     if (!isValidShape(g)) {
       setErr(`${wordLen} harfli Türkçe bir kelime gir.`);
       return;
     }
     setErr(null);
-    const result = evaluateGuess(g, target);
+    let result: LetterResult[];
+    if (sessionId) {
+      setBusy(true);
+      try {
+        const res = await sendGuess({ data: { sessionId, guess: g } });
+        result = parseResult(res.result);
+      } catch (e) {
+        if (errorCode(e) === "TIME_UP") setStatus("timeout");
+        else setErr(describeError(e, "Tahmin gönderilemedi. Tekrar dene."));
+        return;
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      result = evaluateGuess(g, target);
+    }
     const next = [...rows, { guess: g, result }];
     setRows(next);
     setFlipRow(next.length - 1);
@@ -261,13 +270,13 @@ function MarathonPage() {
     if (next.length >= MAX_GUESSES) {
       setStatus("lost");
     }
-  }, [current, isValidShape, passed, rows, status, target, wordLen]);
+  }, [busy, current, isValidShape, passed, rows, sendGuess, sessionId, status, target, wordLen]);
 
   const onKey = useCallback(
     (k: string) => {
-      if (status !== "playing") return;
+      if (status !== "playing" || busy) return;
       if (k === "ENTER") {
-        submitGuess();
+        void submitGuess();
         return;
       }
       if (k === "BACK") {
@@ -280,7 +289,7 @@ function MarathonPage() {
         return c + k;
       });
     },
-    [status, submitGuess, wordLen],
+    [busy, status, submitGuess, wordLen],
   );
 
   useEffect(() => {
@@ -350,8 +359,11 @@ function MarathonPage() {
             </p>
           )}
 
+          {err && <p className="mt-4 text-xs text-[#ffb0b0]">{err}</p>}
+
           <button
             onClick={startRun}
+            disabled={busy}
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#F5B027] px-6 py-3.5 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition"
           >
             <Play className="h-4 w-4" />
@@ -530,7 +542,8 @@ function MarathonPage() {
               <p className="text-sm font-bold text-[#A7E8C5]">Aşama {stage} tamamlandı! +{config.reward} altın</p>
               <p className="mt-1 text-xs text-[#cfe8dc]">Sonraki: {stageConfig(stage + 1).length} harf • {stageConfig(stage + 1).difficulty} • {formatTime(stageConfig(stage + 1).seconds)}</p>
               <button
-                onClick={() => startStage(stage + 1, usedWords)}
+                onClick={() => void startStage(stage + 1, usedWords)}
+                disabled={busy}
                 className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#7ED7A6] px-5 py-2.5 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition"
               >
                 Sonraki Aşama
