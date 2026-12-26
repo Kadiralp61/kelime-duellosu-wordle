@@ -117,6 +117,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      play_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          mode: string;
+          run_id: string | null;
+          stage: number;
+          target: string;
+          guesses: Json;
+          attempts: number;
+          won: boolean;
+          finished: boolean;
+          deadline: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          mode: string;
+          run_id?: string | null;
+          stage: number;
+          target: string;
+          guesses?: Json;
+          attempts?: number;
+          won?: boolean;
+          finished?: boolean;
+          deadline?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          mode?: string;
+          run_id?: string | null;
+          stage?: number;
+          target?: string;
+          guesses?: Json;
+          attempts?: number;
+          won?: boolean;
+          finished?: boolean;
+          deadline?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       room_secrets: {
         Row: {
           room_id: string;
@@ -664,6 +709,14 @@ export type Database = {
           gold: number;
           shields: number;
         }[];
+      };
+      play_guess: {
+        Args: { p_user_id: string; p_session_id: string; p_guess: string; p_result: string };
+        Returns: Json;
+      };
+      finish_marathon_run: {
+        Args: { p_user_id: string; p_run_id: string };
+        Returns: Json;
       };
       week_start_istanbul: {
         Args: { p_at?: string };

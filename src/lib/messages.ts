@@ -32,6 +32,11 @@ export const ROOM_ERRORS: Record<string, string> = {
   INVALID_NAME: "Görünen ad 1-32 karakter olmalı.",
   NOT_WAITING: "Şu anda sıra sende değil.",
   NOT_EXPIRED: "Süre henüz dolmadı.",
+  SESSION_NOT_FOUND: "Oyun oturumu bulunamadı. Yeniden başlat.",
+  SESSION_DONE: "Bu oyun zaten bitti. Yeniden başlat.",
+  TIME_UP: "Süre doldu.",
+  STAGE_LOCKED: "Bu bölüm henüz kilitli.",
+  REALM_GATE_LOCKED: "Önceki diyardan yeterli yıldız toplamalısın.",
   ROOM_CREATE_FAILED: "Oda oluşturulamadı. Tekrar dene.",
 };
 
