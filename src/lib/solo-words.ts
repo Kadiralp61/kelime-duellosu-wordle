@@ -1663,7 +1663,11 @@ export const WORDS_5: Record<Difficulty, string[]> = onlyByDifficulty(5, RAW_5);
 export const WORDS_6: Record<Difficulty, string[]> = onlyByDifficulty(6, RAW_6);
 export const WORDS_7: Record<Difficulty, string[]> = onlyByDifficulty(7, RAW_7);
 
-export function pickWord(length: WordLength, difficulty: Difficulty, exclude?: string): string {
+export function pickWord(
+  length: WordLength,
+  difficulty: Difficulty,
+  exclude?: string | string[],
+): string {
   const pool: string[] =
     length === 5 ? WORDS_5[difficulty] : length === 6 ? WORDS_6[difficulty] : WORDS_7[difficulty];
 
@@ -1671,7 +1675,8 @@ export function pickWord(length: WordLength, difficulty: Difficulty, exclude?: s
     throw new Error(`[solo-words] ${length} harf / ${difficulty} zorluk havuzu boş.`);
   }
 
-  const filtered = pool.filter((w) => w !== exclude);
+  const excluded = new Set(Array.isArray(exclude) ? exclude : exclude ? [exclude] : []);
+  const filtered = pool.filter((w) => !excluded.has(w));
   const src = filtered.length > 0 ? filtered : pool;
   return src[Math.floor(Math.random() * src.length)];
 }

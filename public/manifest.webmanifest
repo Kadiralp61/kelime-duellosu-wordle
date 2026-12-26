@@ -1,0 +1,16 @@
+{
+  "name": "Kelimeris",
+  "short_name": "Kelimeris",
+  "description": "Kelimeris: Türkçe kelime oyunu. Günlük mod, Maraton, Kraliyet Yolculuğu ve arkadaşınla düello.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "tr",
+  "theme_color": "#18141E",
+  "background_color": "#18141E",
+  "icons": [
+    { "src": "/favicon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

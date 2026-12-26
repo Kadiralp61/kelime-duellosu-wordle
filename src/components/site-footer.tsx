@@ -24,6 +24,9 @@ export function SiteFooter() {
           <Link to="/gizlilik" className="text-[#9E98A8] hover:text-white transition">
             Gizlilik
           </Link>
+          <Link to="/hesap-sil" className="text-[#9E98A8] hover:text-white transition">
+            Hesabımı Sil
+          </Link>
           <Link
             to="/kullanim-sartlari"
             className="text-[#9E98A8] hover:text-white transition"

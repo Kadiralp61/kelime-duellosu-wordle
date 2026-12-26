@@ -26,7 +26,9 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/uygulama", changefreq: "monthly", priority: "0.7" },
           { path: "/hakkimizda", changefreq: "monthly", priority: "0.5" },
           { path: "/iletisim", changefreq: "monthly", priority: "0.5" },
+          { path: "/story", changefreq: "weekly", priority: "0.8" },
           { path: "/gizlilik", changefreq: "yearly", priority: "0.3" },
+          { path: "/hesap-sil", changefreq: "yearly", priority: "0.3" },
           { path: "/kullanim-sartlari", changefreq: "yearly", priority: "0.3" },
         ];
 

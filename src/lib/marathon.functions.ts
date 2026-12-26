@@ -8,6 +8,9 @@ export type MarathonSubmitResult = {
   rewardedRunsToday: number;
   totalGold: number;
   totalShields: number;
+  xpEarned: number;
+  totalXp: number;
+  level: number;
 };
 
 const inputSchema = z.object({
@@ -50,5 +53,8 @@ export const submitMarathonRun = createServerFn({ method: "POST" })
       rewardedRunsToday: row?.rewarded_runs_today ?? 0,
       totalGold: row?.total_gold ?? 0,
       totalShields: row?.total_shields ?? 0,
+      xpEarned: (row as any)?.xp_earned ?? 0,
+      totalXp: (row as any)?.total_xp ?? 0,
+      level: (row as any)?.level ?? 1,
     };
   });

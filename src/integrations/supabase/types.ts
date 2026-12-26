@@ -1,4 +1,4 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   __InternalSupabase: {
@@ -12,6 +12,11 @@ export type Database = {
           display_name: string;
           avatar_url: string | null;
           is_public: boolean;
+          xp: number;
+          level: number;
+          story_stage: number;
+          story_stars: Json;
+          trophies: string[];
           created_at: string;
           updated_at: string;
         };
@@ -20,6 +25,11 @@ export type Database = {
           display_name: string;
           avatar_url?: string | null;
           is_public?: boolean;
+          xp?: number;
+          level?: number;
+          story_stage?: number;
+          story_stars?: Json;
+          trophies?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -28,6 +38,11 @@ export type Database = {
           display_name?: string;
           avatar_url?: string | null;
           is_public?: boolean;
+          xp?: number;
+          level?: number;
+          story_stage?: number;
+          story_stars?: Json;
+          trophies?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -403,6 +418,8 @@ export type Database = {
           id: string;
           display_name: string;
           avatar_url: string | null;
+          level: number;
+          xp: number;
           games: number;
           wins: number;
           draws: number;
@@ -417,6 +434,8 @@ export type Database = {
           id: string;
           display_name: string;
           avatar_url: string | null;
+          level: number;
+          xp: number;
           games: number;
           wins: number;
           losses: number;
@@ -430,6 +449,8 @@ export type Database = {
           id: string;
           display_name: string;
           avatar_url: string | null;
+          level: number;
+          xp: number;
           games: number;
           wins: number;
           draws: number;
@@ -444,11 +465,43 @@ export type Database = {
           id: string;
           display_name: string;
           avatar_url: string | null;
+          level: number;
+          xp: number;
           games: number;
           wins: number;
           losses: number;
           win_rate: number;
           last_day: string | null;
+        };
+        Relationships: [];
+      };
+      leaderboard_marathon: {
+        Row: {
+          id: string;
+          display_name: string;
+          avatar_url: string | null;
+          level: number;
+          xp: number;
+          runs: number;
+          best_stage: number;
+          total_stages: number;
+          total_gold: number;
+          last_played_at: string | null;
+        };
+        Relationships: [];
+      };
+      leaderboard_marathon_weekly: {
+        Row: {
+          id: string;
+          display_name: string;
+          avatar_url: string | null;
+          level: number;
+          xp: number;
+          runs: number;
+          best_stage: number;
+          total_stages: number;
+          total_gold: number;
+          last_played_at: string | null;
         };
         Relationships: [];
       };
@@ -470,6 +523,20 @@ export type Database = {
       };
     };
     Functions: {
+      submit_marathon_run: {
+        Args: { p_user_id: string; p_run_id: string; p_stages_passed: number };
+        Returns: {
+          stages_passed: number;
+          gold_earned: number;
+          rewarded: boolean;
+          rewarded_runs_today: number;
+          total_gold: number;
+          total_shields: number;
+          xp_earned: number;
+          total_xp: number;
+          level: number;
+        }[];
+      };
       create_room: {
         Args: { p_code: string; p_player_id: string; p_name: string };
         Returns: { room_id: string; room_code: string }[];
@@ -526,6 +593,9 @@ export type Database = {
           gold_earned: number;
           gold: number;
           shields: number;
+          xp_earned: number;
+          total_xp: number;
+          level: number;
         }[];
       };
       ensure_wallet: {
@@ -559,9 +629,41 @@ export type Database = {
         Args: { p_user_id: string; p_day: string };
         Returns: boolean;
       };
+      ensure_missed_daily_shields: {
+        Args: {
+          p_user_id: string;
+          p_player_key: string;
+          p_today: string;
+          p_target: string;
+        };
+        Returns: { shields_consumed: number; protected_days: string[] | null }[];
+      };
       settle_week_istanbul: {
         Args: { p_week_start?: string | null };
         Returns: number;
+      };
+      award_profile_xp: {
+        Args: { p_user_id: string; p_xp: number; p_reason: string; p_ref: string };
+        Returns: { xp: number; level: number; applied: boolean }[];
+      };
+      submit_story_result: {
+        Args: { p_user_id: string; p_stage: number; p_won: boolean; p_guesses: number };
+        Returns: {
+          stage: number;
+          won: boolean;
+          stars: number;
+          best_stars: number;
+          best_guesses: number;
+          story_stage: number;
+          story_stars: Json;
+          trophies: string[];
+          xp_earned: number;
+          gold_earned: number;
+          total_xp: number;
+          level: number;
+          gold: number;
+          shields: number;
+        }[];
       };
       week_start_istanbul: {
         Args: { p_at?: string };
@@ -693,3 +795,6 @@ export const Constants = {
     Enums: {},
   },
 } as const;
+
+
+

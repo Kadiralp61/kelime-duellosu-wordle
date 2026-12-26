@@ -2,25 +2,27 @@
  * Marka bilgilerinin tek kaynağı.
  *
  * Site adı/URL değiştiğinde SADECE bu dosyayı güncellemek yeterlidir.
- * (Worker adı ve Cloudflare URL'si ayrıca wrangler.toml içinde güncellenir.)
+ * (Worker adı `kiral-oyun` ve Cloudflare bağlantısı wrangler.toml / panelde korunur.)
  */
+export const SITE_URL = "https://kelimeris.com";
+
 export const BRAND = {
   /** Görünen tam ad */
-  name: "Kelime Düellosu",
+  name: "Kelimeris",
   /** Kısa ad (logo yanı, başlık son ekleri) */
-  shortName: "Kelime",
+  shortName: "Kelimeris",
   /** Tek satır slogan */
-  tagline: "İki kişilik Türkçe kelime düellosu",
+  tagline: "Türkçe kelime oyunu: günlük, maraton, hikâye ve düello",
   /** Meta description */
   description:
-    "Arkadaşlarınla sıra tabanlı Türkçe kelime düellosu. Bir oda kur, kodu paylaş ve tahmin savaşı başlasın.",
+    "Kelimeris: Türkçe kelime oyunu. Günlük mod, Maraton, Kraliyet Yolculuğu ve arkadaşınla düello; yıldız, altın ve liderlik tablosuyla oyna.",
   /** Kanonik üretim adresi (sonunda / olmadan) */
-  url: "https://kiral-oyun.kelime-duellosu.workers.dev",
+  url: SITE_URL,
   /** İletişim adresi */
   email: "iletisim.kiraloyun@gmail.com",
   locale: "tr_TR",
   lang: "tr",
-  themeColor: "#0b1020",
+  themeColor: "#18141E",
 } as const;
 
 /** Mutlak site URL'i üretir. */
@@ -30,7 +32,7 @@ export function siteUrl(path = "/"): string {
   return base + (path.startsWith("/") ? path : `/${path}`);
 }
 
-/** Sayfa başlığı üretir: "Başlık • Kelime Düellosu" veya sadece marka adı. */
+/** Sayfa başlığı üretir: "Başlık • Kelimeris" veya sadece marka adı. */
 export function pageTitle(title?: string): string {
   if (!title) return BRAND.name;
   return `${title} • ${BRAND.name}`;

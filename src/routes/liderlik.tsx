@@ -11,6 +11,7 @@ import {
   type WeeklyChampionRow,
 } from "@/lib/leaderboard.functions";
 import { describeError } from "@/lib/messages";
+import { AvatarFrame } from "@/components/avatar-frame";
 import { pageTitle, BRAND, canonicalLink } from "@/config/brand";
 
 export const Route = createFileRoute("/liderlik")({
@@ -206,14 +207,15 @@ function LeaderboardPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black shrink-0">
-                          {row.avatar_url ? (
-                            <img src={row.avatar_url} alt="" className="h-full w-full object-cover" loading="lazy" />
-                          ) : (
-                            (row.display_name?.[0]?.toUpperCase() ?? "?")
-                          )}
-                        </div>
+                        <AvatarFrame
+                          src={row.avatar_url}
+                          name={row.display_name}
+                          level={row.level}
+                          xp={row.xp}
+                          size="sm"
+                        />
                         <span className="font-medium">{row.display_name}</span>
+                        <span className="text-[10px] font-bold text-[#F5B027]">Sv {row.level ?? 1}</span>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-right">{row.games}</td>
@@ -252,14 +254,15 @@ function LeaderboardPage() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-tr from-[#F5B027] to-[#A68DF0] text-[#18141E] flex items-center justify-center text-xs font-black shrink-0">
-                          {row.avatar_url ? (
-                            <img src={row.avatar_url} alt="" className="h-full w-full object-cover" loading="lazy" />
-                          ) : (
-                            (row.display_name?.[0]?.toUpperCase() ?? "?")
-                          )}
-                        </div>
+                        <AvatarFrame
+                          src={row.avatar_url}
+                          name={row.display_name}
+                          level={row.level}
+                          xp={row.xp}
+                          size="sm"
+                        />
                         <span className="font-medium">{row.display_name}</span>
+                        <span className="text-[10px] font-bold text-[#F5B027]">Sv {row.level ?? 1}</span>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-right font-semibold text-[#F5B027]">{row.best_stage} aşama</td>

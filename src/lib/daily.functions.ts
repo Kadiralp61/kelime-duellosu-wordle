@@ -31,6 +31,7 @@ export type DailyState = {
   shieldUsed: boolean;
   wallet: DailyWallet | null;
   signedIn: boolean;
+  shieldsConsumed: number;
 };
 
 const guestKeySchema = z
@@ -103,12 +104,37 @@ function dailyError(error: { message?: string; details?: string | null } | null)
   return "UNKNOWN";
 }
 
+/**
+ * Kaçırılan günlerde seri kalkanını otomatik uygular (TSİ günü bazında).
+ * RPC atomik olarak kalkanları düşer ve shield_used satırlarını yazar.
+ * Hata durumunda günlük oyunu engellemez.
+ */
+async function protectMissedDays(
+  sb: Awaited<ReturnType<typeof server>>["sb"],
+  identity: { playerKey: string; userId: string | null },
+  day: string,
+): Promise<number> {
+  if (!identity.userId) return 0;
+  const { data, error } = await sb.rpc("ensure_missed_daily_shields", {
+    p_user_id: identity.userId,
+    p_player_key: identity.playerKey,
+    p_today: day,
+    p_target: pickDailyTarget(day),
+  });
+  if (error) {
+    console.error("ensure_missed_daily_shields:", error.message);
+    return 0;
+  }
+  return data?.[0]?.shields_consumed ?? 0;
+}
+
 export const getDailyState = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ guestKey: guestKeySchema.optional() }).parse(d ?? {}))
   .handler(async ({ data }): Promise<DailyState> => {
     const { sb, getAuthUser } = await server();
     const identity = await resolveIdentity(sb, getAuthUser, data.guestKey);
     const day = todayInIstanbul();
+    const shieldsConsumed = await protectMissedDays(sb, identity, day);
 
     const { data: row } = await sb
       .from("daily_results")
@@ -146,6 +172,7 @@ export const getDailyState = createServerFn({ method: "POST" })
       shieldUsed: row?.shield_used ?? false,
       wallet,
       signedIn: Boolean(identity.userId),
+      shieldsConsumed,
     };
   });
 
@@ -168,6 +195,7 @@ export const submitDailyGuess = createServerFn({ method: "POST" })
     if (!(await isTurkishWord(guess))) throw new Error("NOT_IN_DICTIONARY");
 
     const day = todayInIstanbul();
+    const shieldsConsumed = await protectMissedDays(sb, identity, day);
 
     const { data: existing } = await sb
       .from("daily_results")
@@ -206,5 +234,6 @@ export const submitDailyGuess = createServerFn({ method: "POST" })
       shieldUsed: row?.shield_used ?? false,
       goldEarned: row?.gold_earned ?? 0,
       wallet: identity.userId && row ? { gold: row.gold ?? 0, shields: row.shields ?? 0 } : null,
+      shieldsConsumed,
     };
   });

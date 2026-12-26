@@ -55,6 +55,7 @@ function DailyPage() {
     goldEarned: 0,
     shieldUsed: false,
   });
+  const [shieldNotice, setShieldNotice] = useState(0);
 
   useEffect(() => {
     setGuestKey(getGuestKey());
@@ -65,6 +66,9 @@ function DailyPage() {
     try {
       const res = await fetchState({ data: { guestKey } });
       setState(res);
+      if (res.shieldsConsumed > 0) {
+        setShieldNotice((n) => Math.max(n, res.shieldsConsumed));
+      }
       setErr(null);
     } catch (e) {
       setErr(describeError(e));
@@ -120,6 +124,9 @@ function DailyPage() {
     setSubmitting(true);
     try {
       const res = await sendGuess({ data: { guess: trUpper(currentGuess), guestKey } });
+      if (res.shieldsConsumed > 0) {
+        setShieldNotice((n) => Math.max(n, res.shieldsConsumed));
+      }
       setCurrentGuess("");
       await load();
       if (res.finished) {
@@ -167,11 +174,11 @@ function DailyPage() {
         <div className="text-center">
           <h1 className="text-2xl font-extrabold flex items-center gap-2 justify-center">
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-6 w-6 text-[#A68DF0]" />
+              <CalendarDays className="h-6 w-6 text-[#2DD4BF]" />
               <span>Günlük Mod</span>
             </span>
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[#9BCFCC] mt-0.5">
             {state?.stats ? (
               <span className="inline-flex items-center gap-1.5">
                 <Flame className="h-4 w-4 text-amber-400" />
@@ -198,7 +205,7 @@ function DailyPage() {
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#25202E] text-[#CFC9D8] hover:bg-white/10 hover:text-white transition"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#2DD4BF]/20 bg-[#133C42]/60 text-[#9BE7DB] hover:bg-[#2DD4BF]/10 hover:text-white transition"
           aria-label="İstatistikleri gör"
         >
           <BarChart3 className="h-4 w-4" />
@@ -206,8 +213,8 @@ function DailyPage() {
       </div>
 
       {state?.signedIn && (
-        <div className="mb-2 flex items-center gap-3 text-[11px] text-slate-400">
-          <Link to="/magaza" className="inline-flex items-center gap-1.5 hover:text-white transition">
+        <div className="mb-2 flex items-center gap-3 text-[11px] text-[#9BCFCC]">
+          <Link to="/magaza" className="inline-flex items-center gap-1.5 hover:text-[#7FE7D8] transition">
             <Store className="h-4 w-4" />
             <span>Mağaza</span>
           </Link>
@@ -220,9 +227,18 @@ function DailyPage() {
         </div>
       )}
 
+      {shieldNotice > 0 && (
+        <div className="mb-2 w-full max-w-md flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-center text-xs font-semibold text-sky-200">
+          <Shield className="h-4 w-4 text-sky-300 shrink-0" />
+          <span>
+            Seri Kalkanı kullanıldı ({shieldNotice} gün), serin korundu!
+          </span>
+        </div>
+      )}
+
       {err && <p className="mb-2 text-sm text-rose-400 text-center max-w-sm">{err}</p>}
 
-      <section className="card-soft p-3 sm:p-4 my-auto">
+      <section className="card-soft border border-[#2DD4BF]/15 p-3 sm:p-4 my-auto">
         <div className="grid grid-rows-6 gap-2">
           {Array.from({ length: MAX_TRIES }).map((_, rowIndex) => {
             const g = guesses[rowIndex];
@@ -260,7 +276,7 @@ function DailyPage() {
         <div className="mb-2 text-center">
           <button
             onClick={() => setModalOpen(true)}
-            className="inline-flex h-11 items-center justify-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold transition"
+            className="inline-flex h-11 items-center justify-center gap-1.5 px-5 rounded-xl bg-[#2DD4BF] hover:bg-[#14B8A6] text-[#081C1E] font-extrabold transition"
           >
             <span>{won ? "Sonucu Gör" : `Kelime: ${state?.target ?? "?????"} · Sonucu Gör`}</span>
             <Sparkles className="h-4 w-4" />
@@ -275,7 +291,7 @@ function DailyPage() {
               const isSpecial = key === "ENTER" || key === "SİL";
               const result = keyState[key];
               const cls = isSpecial
-                ? "px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold"
+                ? "px-3 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#081C1E] font-extrabold"
                 : `flex-1 ${
                     result === "correct"
                       ? "bg-emerald-600 text-white"

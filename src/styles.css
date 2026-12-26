@@ -332,3 +332,16 @@
   15% { opacity: 1; }
   100% { transform: translate(var(--sx, 10px), var(--sy, -10px)) scale(0.2); opacity: 0; }
 }
+
+/* Kraliyet Yolculuğu: süzülen harf taşları ve parlayan yıldız kapısı */
+.story-float {
+  animation: story-float 3.6s ease-in-out infinite;
+}
+@keyframes story-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes story-shimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}

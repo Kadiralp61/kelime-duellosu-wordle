@@ -66,6 +66,10 @@ export type RoomView = {
   status: RoomStatus;
   player1_name: string | null;
   player2_name: string | null;
+  player1_avatar: string | null;
+  player2_avatar: string | null;
+  player1_level: number;
+  player2_level: number;
   player1_word_set: boolean;
   player2_word_set: boolean;
   turn: number;
@@ -96,13 +100,20 @@ export type RoomState = {
   serverNow: string;
 };
 
-function toRoomView(room: RoomRow): RoomView {
+function toRoomView(
+  room: RoomRow,
+  playerProfiles: Map<string, { avatar_url: string | null; level: number }> = new Map(),
+): RoomView {
   return {
     id: room.id,
     code: room.code,
     status: room.status as RoomStatus,
     player1_name: room.player1_name,
     player2_name: room.player2_name,
+    player1_avatar: playerProfiles.get(String(room.player1_id))?.avatar_url ?? null,
+    player2_avatar: playerProfiles.get(String(room.player2_id))?.avatar_url ?? null,
+    player1_level: playerProfiles.get(String(room.player1_id))?.level ?? 1,
+    player2_level: playerProfiles.get(String(room.player2_id))?.level ?? 1,
     player1_word_set: room.player1_word_set,
     player2_word_set: room.player2_word_set,
     turn: room.turn,
@@ -297,6 +308,20 @@ export const requestRematch = createServerFn({ method: "POST" })
  * - Üye olmayan / giriş yapmamış kullanıcıya gizli veri verilmez.
  * - Gizli kelimeler yalnızca oyun bittiğinde ve yalnızca oyunculara açılır.
  */
+async function getPlayerProfiles(
+  sb: Awaited<ReturnType<typeof server>>["sb"],
+  room: RoomRow,
+): Promise<Map<string, { avatar_url: string | null; level: number }>> {
+  const ids = [room.player1_id, room.player2_id].filter(
+    (v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v),
+  );
+  const out = new Map<string, { avatar_url: string | null; level: number }>();
+  if (ids.length === 0) return out;
+  const { data } = await sb.from("profiles").select("id, avatar_url, level").in("id", ids);
+  for (const r of data ?? []) out.set(r.id, { avatar_url: r.avatar_url, level: r.level ?? 1 });
+  return out;
+}
+
 export const getRoomState = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: codeSchema }).parse(d))
   .handler(async ({ data }): Promise<RoomState> => {
@@ -320,7 +345,7 @@ export const getRoomState = createServerFn({ method: "POST" })
 
     if (!user) {
       return {
-        room: toRoomView(room),
+        room: toRoomView(room, await getPlayerProfiles(sb, room)),
         me: 0,
         guesses: [],
         revealed: null,
@@ -331,7 +356,7 @@ export const getRoomState = createServerFn({ method: "POST" })
 
     if (me === 0) {
       return {
-        room: toRoomView(room),
+        room: toRoomView(room, await getPlayerProfiles(sb, room)),
         me: 0,
         guesses: [],
         revealed: null,
@@ -360,7 +385,7 @@ export const getRoomState = createServerFn({ method: "POST" })
     }
 
     return {
-      room: toRoomView(room),
+      room: toRoomView(room, await getPlayerProfiles(sb, room)),
       me,
       guesses: guesses ?? [],
       revealed,

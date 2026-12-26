@@ -59,7 +59,7 @@ export function DailyStatsModal({
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center text-white shadow-2xl relative">
+      <div className="bg-[#25202E] border border-[#2DD4BF]/25 rounded-2xl p-6 max-w-sm w-full text-center text-white shadow-2xl relative">
         <h2 className="text-2xl font-extrabold mb-1">
           {isWin ? "🎉 TEBRİKLER!" : "😔 SAĞLIK OLSUN!"}
         </h2>
@@ -68,7 +68,7 @@ export function DailyStatsModal({
         </p>
 
         <div className="grid grid-cols-4 gap-2 my-6">
-          <div className="bg-slate-800 p-2 rounded-lg">
+          <div className="bg-[#18141E]/70 border border-white/5 p-2 rounded-lg">
             <div className="text-xl font-bold">{stats.games}</div>
             <div className="text-[10px] text-slate-400 uppercase">Oyun</div>
           </div>
@@ -76,8 +76,8 @@ export function DailyStatsModal({
             <div className="text-xl font-bold">%{winRate}</div>
             <div className="text-[10px] text-slate-400 uppercase">Kazanma</div>
           </div>
-          <div className="bg-slate-800 p-2 rounded-lg border border-amber-500/40">
-            <div className="text-xl font-bold text-amber-400">🔥 {stats.currentStreak}</div>
+          <div className="bg-[#18141E]/70 p-2 rounded-lg border border-[#2DD4BF]/40">
+            <div className="text-xl font-bold text-[#2DD4BF]">🔥 {stats.currentStreak}</div>
             <div className="text-[10px] text-slate-400 uppercase">Seri</div>
           </div>
           <div className="bg-slate-800 p-2 rounded-lg">
@@ -87,9 +87,9 @@ export function DailyStatsModal({
         </div>
 
         {signedIn && (goldEarned > 0 || shieldUsed) && (
-          <div className="mb-4 rounded-xl bg-slate-800/70 px-3 py-2 text-xs text-slate-300">
+          <div className="mb-4 rounded-xl bg-[#18141E]/70 border border-white/5 px-3 py-2 text-xs text-[#D7F3EE]">
             {goldEarned > 0 && (
-              <p className="font-semibold text-amber-400">🪙 +{goldEarned} altın kazandın!</p>
+              <p className="font-semibold text-[#F5B027]">🪙 +{goldEarned} altın kazandın!</p>
             )}
             {shieldUsed && (
               <p className="text-sky-300">🛡️ Seri kalkanı kullanıldı: serin korundu.</p>
@@ -97,7 +97,7 @@ export function DailyStatsModal({
           </div>
         )}
 
-        <p className="text-xs text-slate-400 bg-slate-800/50 py-2 px-3 rounded-lg mb-6">
+        <p className="text-xs text-[#9BCFCC] bg-[#133C42]/60 border border-[#2DD4BF]/15 py-2 px-3 rounded-lg mb-6">
           ⏳ Yeni kelime yarın 00:00'da açılacak!
         </p>
 
@@ -105,7 +105,7 @@ export function DailyStatsModal({
           <div className="flex gap-2">
             <button
               onClick={handleShare}
-              className="flex-1 bg-emerald-600 hover:bg-emerald-500 font-bold py-3 px-3 rounded-xl transition text-sm flex items-center justify-center gap-1"
+              className="flex-1 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#081C1E] font-extrabold py-3 px-3 rounded-xl transition text-sm flex items-center justify-center gap-1"
             >
               Paylaş 🚀
             </button>
@@ -114,7 +114,7 @@ export function DailyStatsModal({
               className={`font-bold py-3 px-4 rounded-xl transition-all duration-200 text-sm border ${
                 copied
                   ? "bg-emerald-900/60 border-emerald-500 text-emerald-300 scale-95"
-                  : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
+                  : "bg-[#18141E]/70 hover:bg-white/10 border-white/10 text-[#D7F3EE]"
               }`}
             >
               {copied ? "Kopyalandı! 📋" : "Kopyala 📋"}
@@ -122,7 +122,7 @@ export function DailyStatsModal({
           </div>
           <button
             onClick={onClose}
-            className="w-full bg-slate-800/60 hover:bg-slate-800 font-bold py-2.5 px-4 rounded-xl transition text-slate-400 text-sm"
+            className="w-full bg-white/5 hover:bg-white/10 font-bold py-2.5 px-4 rounded-xl transition text-[#9BCFCC] text-sm"
           >
             Kapat
           </button>

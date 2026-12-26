@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Coins, Flame, Shield, Store } from "lucide-react";
+import { AlertTriangle, Coins, Flame, Shield, Store, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, updateDisplayName, type MyProfile } from "@/lib/profile.functions";
+import { deleteMyAccount } from "@/lib/account.functions";
 import { getMyAvatarState, equipAvatar, type AvatarState } from "@/lib/avatar.functions";
 import { describeAuthError, describeError } from "@/lib/messages";
 import { pageTitle, BRAND } from "@/config/brand";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { AvatarFrame } from "@/components/avatar-frame";
 import { AVATARS } from "@/config/avatars";
+import { levelProgress } from "@/lib/xp";
 import { playUiSound } from "@/lib/ui-sound";
 
 export const Route = createFileRoute("/profile")({
@@ -47,11 +50,15 @@ function ProfilePage() {
   const [savingName, setSavingName] = useState(false);
   const [avatarState, setAvatarState] = useState<AvatarState | null>(null);
   const [avatarBusyId, setAvatarBusyId] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const fetchProfile = useServerFn(getMyProfile);
   const saveName = useServerFn(updateDisplayName);
   const fetchAvatarState = useServerFn(getMyAvatarState);
   const doEquipAvatar = useServerFn(equipAvatar);
+  const doDeleteAccount = useServerFn(deleteMyAccount);
 
   // Davet bağlantısından gelen kullanıcı giriş yaptıktan sonra odaya dönsün.
   useEffect(() => {
@@ -229,6 +236,37 @@ function ProfilePage() {
     }
   }
 
+  async function handleDeleteAccount() {
+    if (deleteConfirmText.trim() !== "SİL" || deletingAccount) return;
+    setDeletingAccount(true);
+    setMsg(null);
+    try {
+      await doDeleteAccount();
+      await supabase.auth.signOut({ scope: "local" });
+      setUserId(null);
+      setEmail(null);
+      setProfile(null);
+      setAvatarState(null);
+      setDeleteModalOpen(false);
+      setDeleteConfirmText("");
+      setFormEmail("");
+      setFormName("");
+      setPassword("");
+      setMsg({ type: "success", text: "Hesabın ve tüm verilerin kalıcı olarak silindi." });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      setMsg({
+        type: "error",
+        text:
+          code === "AUTH_REQUIRED"
+            ? "Oturumun sona erdi. Lütfen tekrar giriş yap."
+            : "Hesap silinemedi. Lütfen tekrar dene veya /hesap-sil sayfasını kullan.",
+      });
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
+
   if (sessionLoading) {
     return (
       <main className="min-h-screen flex items-center justify-center text-muted-foreground">
@@ -247,14 +285,16 @@ function ProfilePage() {
     return (
       <main className="min-h-screen px-4 py-8 pb-28 md:pb-10">
         <div className="mx-auto max-w-md card-soft p-7 sm:p-8 text-center">
-          <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg overflow-hidden border-2 border-[#F5B027]/40 bg-[#25202E]">
-            {currentAvatarUrl ? (
-              <img src={currentAvatarUrl} alt={`${displayName} avatarı`} className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-3xl font-black text-[#18141E] bg-gradient-to-br from-[#F5B027] to-[#A68DF0] w-full h-full flex items-center justify-center">
-                {displayName[0]?.toUpperCase() ?? "?"}
-              </span>
-            )}
+          <div className="flex justify-center mb-4">
+            <AvatarFrame
+              src={profile?.profile.avatar_url}
+              alt={displayName}
+              name={displayName}
+              level={(profile?.profile as any)?.level}
+              xp={(profile?.profile as any)?.xp}
+              size="lg"
+              showLevel
+            />
           </div>
           <h1 className="text-2xl font-bold text-white">{displayName}</h1>
           <p className="text-xs text-[#9E98A8] mt-1">{email}</p>
@@ -297,6 +337,30 @@ function ProfilePage() {
               {currentAvatar ? `Seçili: ${currentAvatar.name}` : "Bir avatar seç."} • Satın aldığın avatarlar burada da görünür.
             </p>
           </div>
+
+          {/* XP / Level */}
+          {(() => {
+            const xp = (profile?.profile as any)?.xp ?? 0;
+            const lp = levelProgress(xp);
+            return (
+              <div className="mt-5 card-soft p-4 border border-white/8 bg-[#1f1b27]/50">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#9E98A8]">Seviye</p>
+                    <p className="mt-1 text-lg font-extrabold text-white">Seviye {lp.level}</p>
+                    <p className="text-xs text-[#9E98A8] mt-0.5">{xp} XP toplam</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-[#F5B027] font-semibold">{lp.xpIntoLevel} / {lp.xpForNextLevel} XP</p>
+                    <p className="text-[11px] text-[#9E98A8] mt-0.5">Sonraki seviye</p>
+                  </div>
+                </div>
+                <div className="mt-3 h-2.5 rounded-full bg-white/8 overflow-hidden border border-white/5">
+                  <div className="h-full rounded-full bg-[linear-gradient(90deg,#A68DF0,#F5B027)]" style={{ width: `${Math.round(lp.progress * 100)}%` }} />
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#F5B027]/30 bg-[#F5B027]/10 p-3">
@@ -354,7 +418,90 @@ function ProfilePage() {
               Çıkış Yap
             </button>
           </div>
+
+          <div className="mt-7 rounded-2xl border border-[#7a3142]/50 bg-[#3a1f28]/35 p-4 text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#ff9b9b]">
+              Tehlikeli Bölge / Hesap İşlemleri
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-[#CFC9D8]">
+              Hesabını kalıcı olarak silersen ilerlemen, yıldızların, altınlarını, XP ve liderlik
+              kayıtların geri alınamaz şekilde kaldırılır. Detaylar için{" "}
+              <Link to="/hesap-sil" className="font-bold text-[#F5B027] underline underline-offset-4">
+                Hesap Silme
+              </Link>{" "}
+              sayfasına bakabilirsin.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMsg(null);
+                setDeleteConfirmText("");
+                setDeleteModalOpen(true);
+              }}
+              className="mt-3 h-10 w-full rounded-xl border border-[#ff9b9b]/40 bg-[#7a3142]/30 text-xs font-bold text-[#ffb3b3] hover:bg-[#7a3142]/50 transition"
+            >
+              Hesabımı Sil
+            </button>
+          </div>
         </div>
+
+        {deleteModalOpen && (
+          <div
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hesap silme onayı"
+          >
+            <div className="w-full max-w-md rounded-3xl border border-[#F5B027]/35 bg-[#25202E] p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div className="inline-flex items-center gap-2 text-[#F5B027]">
+                  <AlertTriangle className="h-5 w-5" />
+                  <h2 className="text-lg font-extrabold text-white">Hesabını silmek istediğine emin misin?</h2>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Kapat"
+                  onClick={() => setDeleteModalOpen(false)}
+                  disabled={deletingAccount}
+                  className="rounded-lg p-1 text-[#9E98A8] hover:text-white transition"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[#CFC9D8]">
+                Hesabın, oyun ilerlemen, yıldız/altın/XP verilerin ve liderlik kayıtların{" "}
+                <span className="font-bold text-white">kalıcı olarak silinecek</span>. Bu işlem geri
+                alınamaz.
+              </p>
+              <p className="mt-3 text-xs text-[#9E98A8]">Onaylamak için <span className="font-bold text-[#F5B027]">SİL</span> yaz:</p>
+              <input
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="SİL"
+                disabled={deletingAccount}
+                className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-[#18141E] px-3 text-sm font-bold tracking-widest text-white outline-none focus:ring-2 focus:ring-[#F5B027]/45"
+              />
+              <div className="mt-5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(false)}
+                  disabled={deletingAccount}
+                  className="h-11 flex-1 rounded-xl border border-white/12 bg-white/5 text-sm font-semibold text-white hover:bg-white/10 transition disabled:opacity-50"
+                >
+                  Vazgeç
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteAccount()}
+                  disabled={deletingAccount || deleteConfirmText.trim() !== "SİL"}
+                  className="h-11 flex-1 rounded-xl bg-[#F5B027] text-sm font-extrabold text-[#18141E] hover:brightness-110 transition disabled:opacity-40"
+                >
+                  {deletingAccount ? "Siliniyor..." : "Evet, Kalıcı Olarak Sil"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     );
   }

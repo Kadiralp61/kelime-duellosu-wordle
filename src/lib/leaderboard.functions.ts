@@ -5,6 +5,8 @@ export type DuelLeaderboardRow = {
   id: string;
   display_name: string;
   avatar_url: string | null;
+  level: number;
+  xp: number;
   games: number;
   wins: number;
   draws: number;
@@ -17,6 +19,8 @@ export type DailyLeaderboardRow = {
   id: string;
   display_name: string;
   avatar_url: string | null;
+  level: number;
+  xp: number;
   games: number;
   wins: number;
   losses: number;
@@ -28,6 +32,8 @@ export type MarathonLeaderboardRow = {
   id: string;
   display_name: string;
   avatar_url: string | null;
+  level: number;
+  xp: number;
   runs: number;
   best_stage: number;
   total_stages: number;
@@ -63,10 +69,10 @@ const LIMIT = 50;
 const CHAMPION_LIMIT = 18;
 
 const DUEL_COLUMNS =
-  "id, display_name, avatar_url, games, wins, draws, losses, win_rate, last_match_at";
-const DAILY_COLUMNS = "id, display_name, avatar_url, games, wins, losses, win_rate, last_day";
+  "id, display_name, avatar_url, level, xp, games, wins, draws, losses, win_rate, last_match_at";
+const DAILY_COLUMNS = "id, display_name, avatar_url, level, xp, games, wins, losses, win_rate, last_day";
 const MARATHON_COLUMNS =
-  "id, display_name, avatar_url, runs, best_stage, total_stages, total_gold, last_played_at";
+  "id, display_name, avatar_url, level, xp, runs, best_stage, total_stages, total_gold, last_played_at";
 
 /**
  * Herkese açık liderlik tabloları: bu hafta + tüm zamanlar + geçmiş

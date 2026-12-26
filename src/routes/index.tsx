@@ -8,6 +8,7 @@ import { describeError } from "@/lib/messages";
 import { supabase } from "@/integrations/supabase/client";
 import { BRAND, canonicalLink, pageTitle } from "@/config/brand";
 import { getLeaderboard, type LeaderboardPayload } from "@/lib/leaderboard.functions";
+import { DailySpinWheel } from "@/components/daily-spin-wheel";
 import {
   CalendarDays,
   ChevronLeft,
@@ -16,6 +17,7 @@ import {
   Flame,
   HelpCircle,
   KeyRound,
+  Map,
   PencilLine,
   Sparkles,
   Swords,
@@ -26,9 +28,9 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: pageTitle("Türkçe Wordle Düellosu") },
+      { title: pageTitle("Türkçe Kelime Oyunu") },
       { name: "description", content: BRAND.description },
-      { property: "og:title", content: pageTitle("Türkçe Wordle Düellosu") },
+      { property: "og:title", content: pageTitle("Türkçe Kelime Oyunu") },
       { property: "og:description", content: BRAND.description },
     ],
     links: [canonicalLink("/")],
@@ -85,11 +87,11 @@ function HomePage() {
   }, [fetchBoard]);
 
   const topWeekly = useMemo(() => {
-    const rows = board?.duelWeekly?.length ? board.duelWeekly : board?.dailyWeekly ?? [];
+    const rows = board?.dailyWeekly ?? [];
     return rows.slice(0, 3);
   }, [board]);
 
-  const topModeLabel = board?.duelWeekly?.length ? "Düello" : "Günlük";
+  const topModeLabel = "Günlük";
 
   async function onCreate() {
     setErr(null);
@@ -210,8 +212,9 @@ function HomePage() {
 
   const slides = [
     { key: "marathon", eyebrow: "Süreye karşı", title: "Maraton", desc: "Aşama aşama kelime çöz, süreyi yen. Her aşama biraz daha zor.", tone: "gold" as const, action: "Meydan Oku" },
-    { key: "duel", eyebrow: "Canlı düello", title: "Arkadaşla Oyna", desc: "Oda kur, kodu paylaş, aynı kelimeyi birlikte çöz.", tone: "lilac" as const, action: "Hemen Oyna" },
+    { key: "story", eyebrow: "👑 5 DİYAR • 50 BÖLÜM", title: "Kraliyet Yolculuğu", desc: "Diyarları fethet, yıldız topla ve taht yolunda ilerle.", tone: "royal" as const, action: "Maceraya Başla" },
     { key: "daily", eyebrow: "Her gün yeni kelime", title: "Günlük Kelime", desc: "Herkes aynı kelimeyi çözer. Serini koru, ödül kazan.", tone: "gold" as const, action: "Günü Çöz" },
+    { key: "duel", eyebrow: "Canlı düello", title: "Arkadaşla Oyna", desc: "Oda kur, kodu paylaş, aynı kelimeyi birlikte çöz.", tone: "lilac" as const, action: "Hemen Oyna" },
     { key: "solo", eyebrow: "Pratik modu", title: "Tek Kişilik", desc: "İstediğin kadar oyna, yeni kelimelerle kendini geliştir.", tone: "mint" as const, action: "Pratik Yap" },
   ];
 
@@ -323,14 +326,73 @@ function HomePage() {
               </div>
             </article>
 
-            {/* Kart 2: Düello */}
+            {/* Kart 2: Kraliyet Yolculuğu */}
+            <article data-tour="story" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/60 bg-[linear-gradient(160deg,#18141E_0%,#25202E_45%,#3a2a1a_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
+              <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#F5B027]/12 blur-2xl" />
+              <div className="absolute left-4 bottom-6 h-28 w-28 rounded-full bg-[#A68DF0]/10 blur-2xl" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_28%,rgba(245,176,39,0.16),transparent_48%)] pointer-events-none" />
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#F5B027] [text-shadow:0_0_12px_rgba(245,176,39,0.45)]">
+                    {slides[1].eyebrow}
+                  </p>
+                  <h3 className="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight [text-shadow:0_2px_18px_rgba(245,176,39,0.25)]">
+                    {slides[1].title}
+                  </h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#E8DCCB] max-w-[280px]">{slides[1].desc}</p>
+                  <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/25 border border-[#F5B027]/25 px-2.5 py-1 text-[#F7E7D3]">🛡️ 50 Bölüm</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/25 border border-[#F5B027]/25 px-2.5 py-1 text-[#F7E7D3]">⭐ Yıldız &amp; Kupa</span>
+                  </div>
+                  <div className="flex-1 flex items-center justify-center py-1 sm:hidden"><StoryArt /></div>
+                  <div className="mt-auto pt-2 sm:pt-6">
+                    <Link
+                      to="/story"
+                      className="group inline-flex items-center gap-2 rounded-2xl bg-[#F5B027] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-110 hover:-translate-y-0.5 hover:shadow-[0_0_30px_rgba(245,176,39,0.6)] active:translate-y-0 transition shadow-[0_10px_28px_rgba(245,176,39,0.35)]"
+                    >
+                      <span>👑 Maceraya Başla</span>
+                    </Link>
+                  </div>
+                </div>
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-1 shrink-0"><StoryArt /></div>
+              </div>
+            </article>
+
+            {/* Kart 3: Günlük */}
+            <article data-tour="daily" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#2DD4BF]/45 bg-[linear-gradient(160deg,#0F2A2E_0%,#133C42_45%,#164E54_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(45,212,191,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
+              <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#2DD4BF]/10 blur-2xl" />
+              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
+                <div className="flex-1 flex flex-col min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7FE7D8]">{slides[2].eyebrow}</p>
+                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[2].title}</h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D7F3EE] max-w-[280px]">{slides[2].desc}</p>
+                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
+                    <DailyArt />
+                  </div>
+                  <div className="mt-auto pt-2 sm:pt-6">
+                    <Link
+                      to="/daily"
+                      className="inline-flex items-center gap-2 rounded-2xl bg-[#2DD4BF] px-5 py-3 text-sm font-extrabold text-[#081C1E] hover:bg-[#14B8A6] transition shadow-[0_10px_24px_rgba(45,212,191,0.25)]"
+                    >
+                      <CalendarDays className="h-4 w-4" />
+                      {slides[2].action}
+                    </Link>
+                  </div>
+                </div>
+                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
+                  <DailyArt />
+                </div>
+              </div>
+            </article>
+
+            {/* Kart 4: Düello */}
             <article data-tour="duel" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#A68DF0]/70 bg-[linear-gradient(160deg,#353042_0%,#3a314d_45%,#453963_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(166,141,240,0.15),0_24px_60px_rgba(0,0,0,0.35)] relative overflow-hidden">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#A68DF0]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#CBB7FF]">{slides[1].eyebrow}</p>
-                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[1].title}</h3>
-                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D1CDD9] max-w-[280px]">{slides[1].desc}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#CBB7FF]">{slides[3].eyebrow}</p>
+                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[3].title}</h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D1CDD9] max-w-[280px]">{slides[3].desc}</p>
 
                   <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
                     <DuelArt />
@@ -384,41 +446,14 @@ function HomePage() {
               </div>
             </article>
 
-            {/* Kart 3: Günlük */}
-            <article data-tour="daily" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#F5B027]/70 bg-[linear-gradient(160deg,#3a2d22_0%,#4a3522_45%,#5a3a1e_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(245,176,39,0.12),0_24px_60px_rgba(0,0,0,0.30)] relative overflow-hidden">
-              <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#F5B027]/10 blur-2xl" />
-              <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
-                <div className="flex-1 flex flex-col min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F7CC72]">{slides[2].eyebrow}</p>
-                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[2].title}</h3>
-                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#E8DCCB] max-w-[280px]">{slides[2].desc}</p>
-                  <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
-                    <DailyArt />
-                  </div>
-                  <div className="mt-auto pt-2 sm:pt-6">
-                    <Link
-                      to="/daily"
-                      className="inline-flex items-center gap-2 rounded-2xl bg-[#F5B027] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shadow-[0_10px_24px_rgba(245,176,39,0.25)]"
-                    >
-                      <CalendarDays className="h-4 w-4" />
-                      {slides[2].action}
-                    </Link>
-                  </div>
-                </div>
-                <div className="hidden sm:flex sm:w-[200px] lg:w-[220px] items-center justify-center py-2 shrink-0">
-                  <DailyArt />
-                </div>
-              </div>
-            </article>
-
-            {/* Kart 4: Tek kişilik */}
+            {/* Kart 5: Tek kişilik */}
             <article data-tour="solo" className="snap-start shrink-0 w-[84%] sm:w-[68%] lg:w-[calc(50%-0.75rem)] rounded-[24px] border border-[#7ED7A6]/45 bg-[linear-gradient(160deg,#243530_0%,#26443a_45%,#255047_100%)] p-5 sm:p-6 min-h-[360px] sm:min-h-[380px] shadow-[0_0_0_1px_rgba(126,215,166,0.10),0_24px_60px_rgba(0,0,0,0.28)] relative overflow-hidden">
               <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#7ED7A6]/10 blur-2xl" />
               <div className="relative flex h-full flex-col sm:flex-row sm:items-stretch gap-4 sm:gap-5">
                 <div className="flex-1 flex flex-col min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7E8C5]">{slides[3].eyebrow}</p>
-                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[3].title}</h3>
-                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D7EAE1] max-w-[280px]">{slides[3].desc}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7E8C5]">{slides[4].eyebrow}</p>
+                  <h3 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white leading-tight">{slides[4].title}</h3>
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#D7EAE1] max-w-[280px]">{slides[4].desc}</p>
                   <div className="flex-1 flex items-center justify-center py-4 sm:hidden">
                     <SoloArt />
                   </div>
@@ -428,7 +463,7 @@ function HomePage() {
                       className="inline-flex items-center gap-2 rounded-2xl border border-[#7ED7A6]/35 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white hover:bg-white/[0.1] transition"
                     >
                       <UserRound className="h-4 w-4 text-[#A7E8C5]" />
-                      {slides[3].action}
+                      {slides[4].action}
                     </Link>
                   </div>
                 </div>
@@ -446,19 +481,26 @@ function HomePage() {
                 key={s.key}
                 aria-label={`${s.title} kartına git`}
                 onClick={() => scrollToPage(i)}
-                className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#A68DF0]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
+                className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#F5B027]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
               />
             ))}
           </div>
           <div className="mt-3 hidden lg:flex items-center justify-center gap-2">
-            {["Maraton ve Düello", "Günlük ve Tek Kişilik"].map((label, i) => (
-              <button
-                key={label}
-                aria-label={`${label} sayfasına git`}
-                onClick={() => scrollToPage(i)}
-                className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#A68DF0]" : "w-1.5 bg-white/20 hover:bg-white/35"}`}
-              />
-            ))}
+            {Array.from({ length: Math.max(1, Math.ceil(slides.length / 2)) }).map((_, i) => {
+              const label = slides.slice(i * 2, i * 2 + 2).map((s) => s.title).join(" & ");
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`${label} sayfasına git`}
+                  onClick={() => scrollToPage(i)}
+                  className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 transition ${i === activeSlide ? "bg-white/[0.07] text-white" : "text-[#9E98A8] hover:text-white"}`}
+                >
+                  <span className={`h-1.5 rounded-full transition-all ${i === activeSlide ? "w-5 bg-[#F5B027]" : "w-1.5 bg-white/20"}`} />
+                  <span className="text-[11px] font-bold">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -467,6 +509,8 @@ function HomePage() {
             {err}
           </p>
         )}
+
+        <DailySpinWheel isSignedIn={Boolean(userId)} />
 
         {/* Liderlik önizleme */}
         <section className="rounded-[20px] border border-white/10 bg-[#25202E] p-4 sm:p-5">
@@ -519,30 +563,136 @@ function HomePage() {
           </Link>
         </section>
 
-        <div className="card-soft p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#7ED7A6]/30 bg-[#7ED7A6]/10 px-3 py-1 text-[11px] font-bold text-[#A7E8C5]">
-                <span aria-hidden="true">📱</span> Mobil
-              </p>
-              <h2 className="mt-3 text-lg font-bold text-white">Kelime Düellosu Mobilde</h2>
-              <p className="mt-1 text-sm text-[#9E98A8]">
-                Android cihazında da oyna. APK dosyasını resmi indirme sayfasından güvenle indirebilirsin.
-              </p>
-            </div>
-            <Link
-              to="/uygulama"
-              className="inline-flex items-center justify-center rounded-2xl bg-[#7ED7A6] px-5 py-3 text-sm font-extrabold text-[#18141E] hover:brightness-105 transition shrink-0"
-            >
-              Android’de İndir
-            </Link>
-          </div>
-        </div>
-
-        <p className="text-center text-[11px] text-[#7f7a8a]">{BRAND.name} • Türkçe kelime düellosu</p>
+        <p className="text-center text-[11px] text-[#7f7a8a]">{BRAND.name} • Türkçe kelime oyunu</p>
       </div>
       <WizardOnboarding />
     </main>
+  );
+}
+
+function StoryArt() {
+  const letters = [
+    { char: "K", x: 40, y: 168, rot: -9, delay: "0s" },
+    { char: "R", x: 76, y: 139, rot: 7, delay: "0.35s" },
+    { char: "A", x: 108, y: 110, rot: -6, delay: "0.7s" },
+    { char: "L", x: 136, y: 82, rot: 8, delay: "1.05s" },
+  ];
+  return (
+    <div className="relative w-[190px] h-[185px] sm:w-[210px] sm:h-[205px] shrink-0">
+      <div className="absolute inset-0 rounded-[28px] bg-[radial-gradient(circle_at_62%_28%,rgba(245,176,39,0.24),transparent_60%),radial-gradient(circle_at_20%_85%,rgba(166,141,240,0.16),transparent_55%)]" />
+      <svg viewBox="0 0 220 220" className="relative h-full w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]" aria-hidden>
+        <defs>
+          <linearGradient id="story-art-gold" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#A86C12" />
+            <stop offset="45%" stopColor="#F5B027" />
+            <stop offset="100%" stopColor="#FFE7A6" />
+          </linearGradient>
+          <linearGradient id="story-art-wood" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#E1A85D" />
+            <stop offset="50%" stopColor="#A76A2C" />
+            <stop offset="100%" stopColor="#6E4118" />
+          </linearGradient>
+          <linearGradient id="story-art-castle" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFF0B8" />
+            <stop offset="45%" stopColor="#F5B027" />
+            <stop offset="100%" stopColor="#9B5F10" />
+          </linearGradient>
+          <filter id="story-art-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Kıvrılan altın taşlı patika */}
+        <path d="M 32 196 C 18 164, 96 172, 94 140 C 92 110, 168 122, 150 68" fill="none" stroke="#3A2B17" strokeWidth="20" strokeLinecap="round" />
+        <path d="M 32 196 C 18 164, 96 172, 94 140 C 92 110, 168 122, 150 68" fill="none" stroke="url(#story-art-gold)" strokeWidth="13" strokeLinecap="round" filter="url(#story-art-glow)" />
+        <path d="M 32 196 C 18 164, 96 172, 94 140 C 92 110, 168 122, 150 68" fill="none" stroke="#FFF0C2" strokeWidth="4" strokeLinecap="round" strokeDasharray="1.5 13" opacity="0.9" />
+        {[
+          [34, 192, -18],
+          [47, 177, 12],
+          [66, 168, -8],
+          [84, 155, 20],
+          [92, 135, -14],
+          [110, 122, 10],
+          [130, 114, -12],
+          [147, 96, 16],
+          [151, 74, -8],
+        ].map(([cx, cy, r], i) => (
+          <ellipse key={i} cx={cx} cy={cy} rx="7.5" ry="4.2" transform={`rotate(${r} ${cx} ${cy})`} fill="#FFE6A3" stroke="#B87A16" strokeWidth="1.2" opacity="0.95" />
+        ))}
+
+        {/* Tepedeki altın krallık kalesi */}
+        <g>
+          <ellipse cx="163" cy="82" rx="43" ry="10" fill="#F5B027" opacity="0.18" />
+          <path d="M 127 78 L 199 78 L 191 86 L 135 86 Z" fill="#C9861B" stroke="#FFE29B" strokeWidth="1" />
+          <rect x="134" y="48" width="58" height="30" rx="2" fill="url(#story-art-castle)" stroke="#FFE7A6" strokeWidth="1.3" />
+          <path d="M 134 48 L 134 42 L 140 42 L 140 48 L 147 48 L 147 42 L 153 42 L 153 48 L 160 48 L 160 42 L 166 42 L 166 48 L 173 48 L 173 42 L 179 42 L 179 48 L 186 48 L 186 42 L 192 42 L 192 48 Z" fill="#FFE29B" stroke="#B87A16" strokeWidth="0.9" />
+          <rect x="128" y="54" width="13" height="24" rx="1.5" fill="url(#story-art-castle)" stroke="#FFE7A6" strokeWidth="1.1" />
+          <path d="M 126 54 L 134.5 42 L 143 54 Z" fill="#FFE7A6" stroke="#B87A16" strokeWidth="1" />
+          <rect x="185" y="54" width="13" height="24" rx="1.5" fill="url(#story-art-castle)" stroke="#FFE7A6" strokeWidth="1.1" />
+          <path d="M 183 54 L 191.5 42 L 200 54 Z" fill="#FFE7A6" stroke="#B87A16" strokeWidth="1" />
+          <rect x="155" y="26" width="17" height="52" rx="1.5" fill="url(#story-art-castle)" stroke="#FFE7A6" strokeWidth="1.2" />
+          <path d="M 152 27 L 163.5 12 L 175 27 Z" fill="#FFE7A6" stroke="#B87A16" strokeWidth="1" />
+          <line x1="163.5" y1="12" x2="163.5" y2="4" stroke="#FFE7A6" strokeWidth="1.4" />
+          <path d="M 163.5 4 L 173 7 L 163.5 10 Z" fill="#A68DF0" />
+          <path d="M 158 78 V 66 A 5.5 5.5 0 0 1 169 66 V 78 Z" fill="#2A1F18" stroke="#FFE7A6" strokeWidth="1" />
+          <rect x="139" y="57" width="5" height="8" rx="2" fill="#FFF3C4" />
+          <rect x="183" y="57" width="5" height="8" rx="2" fill="#FFF3C4" />
+          <rect x="161" y="36" width="5" height="8" rx="2" fill="#FFF3C4" />
+        </g>
+
+        {/* Kupa illüstrasyonu */}
+        <g transform="translate(192 104)">
+          <ellipse cx="0" cy="19" rx="14" ry="3.5" fill="#F5B027" opacity="0.25" />
+          <path d="M -9 -10 H 9 L 7 4 A 8 8 0 0 1 -7 4 Z" fill="url(#story-art-gold)" stroke="#FFE7A6" strokeWidth="1" />
+          <path d="M -9 -7 C -16 -7 -16 3 -7 3 M 9 -7 C 16 -7 16 3 7 3" fill="none" stroke="#FFE7A6" strokeWidth="1.8" />
+          <rect x="-2" y="10" width="4" height="6" fill="#F5B027" />
+          <path d="M -9 16 H 9 L 7 19 H -7 Z" fill="#FFE29B" stroke="#B87A16" strokeWidth="0.8" />
+        </g>
+
+        {/* Süzülen 3D ahşap/altın harf taşları */}
+        {letters.map((tile) => (
+          <g key={tile.char} transform={`translate(${tile.x} ${tile.y}) rotate(${tile.rot})`}>
+            <g className="story-float" style={{ animationDelay: tile.delay }}>
+              <rect x="-16" y="-12" width="34" height="34" rx="7" fill="#0B0810" opacity="0.45" transform="translate(3 4)" />
+              <rect x="-16" y="-16" width="34" height="34" rx="7" fill="url(#story-art-wood)" stroke="#FFE29B" strokeWidth="1.8" />
+              <rect x="-12.5" y="-12.5" width="27" height="27" rx="5" fill="none" stroke="rgba(255,240,190,0.55)" strokeWidth="1" />
+              <text x="1" y="7" textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontSize="21" fontWeight="800" fill="#FFF6DC" stroke="#8A5318" strokeWidth="0.5">
+                {tile.char}
+              </text>
+            </g>
+          </g>
+        ))}
+
+        {/* Parıltılar */}
+        {[
+          [22, 96, 4],
+          [60, 62, 3],
+          [114, 46, 4],
+          [198, 56, 3],
+          [184, 148, 3],
+          [78, 196, 2.5],
+        ].map(([cx, cy, r], i) => (
+          <path
+            key={i}
+            d={`M ${cx} ${cy - r * 2} Q ${cx} ${cy} ${cx + r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy + r * 2} Q ${cx} ${cy} ${cx - r * 2} ${cy} Q ${cx} ${cy} ${cx} ${cy - r * 2} Z`}
+            fill="#FFE7A6"
+            opacity="0.85"
+            className="animate-pulse"
+            style={{ animationDelay: `${i * 0.3}s` }}
+          />
+        ))}
+      </svg>
+      {/* Yolun başındaki minik Büyücü */}
+      <img
+        src="/avatars/buyucu.png?v=2"
+        alt=""
+        className="absolute bottom-[4%] left-[2%] h-9 w-9 rounded-full border-2 border-[#F5B027] object-cover shadow-[0_0_16px_rgba(245,176,39,0.55)]"
+      />
+    </div>
   );
 }
 

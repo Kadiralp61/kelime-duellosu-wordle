@@ -1,8 +1,10 @@
-# Kelime Düellosu
+# Kelimeris
 
-Türkçe, iki kişilik ve sıra tabanlı kelime düellosu. Cloudflare Workers üzerinde
-çalışır; kimlik doğrulama, veritabanı ve gerçek zamanlı oyun durumu Supabase
-(Postgres + Auth + RLS) tarafından sağlanır.
+Türkçe kelime oyunu: günlük mod, maraton, Kraliyet Yolculuğu ve sıra tabanlı
+düello. Cloudflare Workers üzerinde çalışır; kimlik doğrulama, veritabanı ve
+gerçek zamanlı oyun durumu Supabase (Postgres + Auth + RLS) tarafından sağlanır.
+
+Canlı adres: https://kelimeris.com (Worker adı `kiral-oyun` korunur).
 
 ## Özellikler
 

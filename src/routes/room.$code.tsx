@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Lock } from "lucide-react";
+import { AvatarFrame } from "@/components/avatar-frame";
 import {
   claimTimeout as claimTimeoutFn,
   getRoomState,
@@ -374,10 +375,22 @@ function SettingView({
       )}
 
       <div className="mt-6 flex justify-between text-xs text-muted-foreground">
-        <span>
+        <span className="inline-flex items-center gap-2">
+          <AvatarFrame
+            src={room.player1_avatar}
+            name={room.player1_name ?? "Oyuncu 1"}
+            level={room.player1_level}
+            size="xs"
+          />
           {room.player1_name ?? "Oyuncu 1"} {room.player1_word_set ? "✅" : "…"}
         </span>
-        <span>
+        <span className="inline-flex items-center gap-2">
+          <AvatarFrame
+            src={room.player2_avatar}
+            name={room.player2_name ?? "Oyuncu 2"}
+            level={room.player2_level}
+            size="xs"
+          />
           {room.player2_name ?? "Oyuncu 2"} {room.player2_word_set ? "✅" : "…"}
         </span>
       </div>
@@ -764,13 +777,19 @@ function EndCard({
       <div className="text-sm text-muted-foreground">Gizli kelimeler:</div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div className="p-3 rounded-xl bg-secondary">
-          <div className="text-xs text-muted-foreground">{room.player1_name ?? "Oyuncu 1"}</div>
+          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <AvatarFrame src={room.player1_avatar} name={room.player1_name ?? "Oyuncu 1"} level={room.player1_level} size="xs" />
+            <span className="truncate">{room.player1_name ?? "Oyuncu 1"}</span>
+          </div>
           <div className="font-display font-bold tracking-[0.25em] text-lg">
             {revealed?.player1_word ?? "?????"}
           </div>
         </div>
         <div className="p-3 rounded-xl bg-secondary">
-          <div className="text-xs text-muted-foreground">{room.player2_name ?? "Oyuncu 2"}</div>
+          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <AvatarFrame src={room.player2_avatar} name={room.player2_name ?? "Oyuncu 2"} level={room.player2_level} size="xs" />
+            <span className="truncate">{room.player2_name ?? "Oyuncu 2"}</span>
+          </div>
           <div className="font-display font-bold tracking-[0.25em] text-lg">
             {revealed?.player2_word ?? "?????"}
           </div>

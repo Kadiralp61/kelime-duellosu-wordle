@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as UygulamaRouteImport } from './routes/uygulama'
+import { Route as StoryRouteImport } from './routes/story'
 import { Route as SoloRouteImport } from './routes/solo'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -21,6 +22,7 @@ import { Route as LiderlikRouteImport } from './routes/liderlik'
 import { Route as KullanimSartlariRouteImport } from './routes/kullanim-sartlari'
 import { Route as KilavuzRouteImport } from './routes/kilavuz'
 import { Route as IletisimRouteImport } from './routes/iletisim'
+import { Route as HesapSilRouteImport } from './routes/hesap-sil'
 import { Route as HakkimizdaRouteImport } from './routes/hakkimizda'
 import { Route as GizlilikRouteImport } from './routes/gizlilik'
 import { Route as DailyRouteImport } from './routes/daily'
@@ -30,6 +32,11 @@ import { Route as RoomCodeRouteImport } from './routes/room.$code'
 const UygulamaRoute = UygulamaRouteImport.update({
   id: '/uygulama',
   path: '/uygulama',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoryRoute = StoryRouteImport.update({
+  id: '/story',
+  path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SoloRoute = SoloRouteImport.update({
@@ -87,6 +94,11 @@ const IletisimRoute = IletisimRouteImport.update({
   path: '/iletisim',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HesapSilRoute = HesapSilRouteImport.update({
+  id: '/hesap-sil',
+  path: '/hesap-sil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HakkimizdaRoute = HakkimizdaRouteImport.update({
   id: '/hakkimizda',
   path: '/hakkimizda',
@@ -118,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/daily': typeof DailyRoute
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
+  '/hesap-sil': typeof HesapSilRoute
   '/iletisim': typeof IletisimRoute
   '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
@@ -129,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/story': typeof StoryRoute
   '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
@@ -137,6 +151,7 @@ export interface FileRoutesByTo {
   '/daily': typeof DailyRoute
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
+  '/hesap-sil': typeof HesapSilRoute
   '/iletisim': typeof IletisimRoute
   '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
@@ -148,6 +163,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/story': typeof StoryRoute
   '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
@@ -157,6 +173,7 @@ export interface FileRoutesById {
   '/daily': typeof DailyRoute
   '/gizlilik': typeof GizlilikRoute
   '/hakkimizda': typeof HakkimizdaRoute
+  '/hesap-sil': typeof HesapSilRoute
   '/iletisim': typeof IletisimRoute
   '/kilavuz': typeof KilavuzRoute
   '/kullanim-sartlari': typeof KullanimSartlariRoute
@@ -168,6 +185,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solo': typeof SoloRoute
+  '/story': typeof StoryRoute
   '/uygulama': typeof UygulamaRoute
   '/room/$code': typeof RoomCodeRoute
 }
@@ -178,6 +196,7 @@ export interface FileRouteTypes {
     | '/daily'
     | '/gizlilik'
     | '/hakkimizda'
+    | '/hesap-sil'
     | '/iletisim'
     | '/kilavuz'
     | '/kullanim-sartlari'
@@ -189,6 +208,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/story'
     | '/uygulama'
     | '/room/$code'
   fileRoutesByTo: FileRoutesByTo
@@ -197,6 +217,7 @@ export interface FileRouteTypes {
     | '/daily'
     | '/gizlilik'
     | '/hakkimizda'
+    | '/hesap-sil'
     | '/iletisim'
     | '/kilavuz'
     | '/kullanim-sartlari'
@@ -208,6 +229,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/story'
     | '/uygulama'
     | '/room/$code'
   id:
@@ -216,6 +238,7 @@ export interface FileRouteTypes {
     | '/daily'
     | '/gizlilik'
     | '/hakkimizda'
+    | '/hesap-sil'
     | '/iletisim'
     | '/kilavuz'
     | '/kullanim-sartlari'
@@ -227,6 +250,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/solo'
+    | '/story'
     | '/uygulama'
     | '/room/$code'
   fileRoutesById: FileRoutesById
@@ -236,6 +260,7 @@ export interface RootRouteChildren {
   DailyRoute: typeof DailyRoute
   GizlilikRoute: typeof GizlilikRoute
   HakkimizdaRoute: typeof HakkimizdaRoute
+  HesapSilRoute: typeof HesapSilRoute
   IletisimRoute: typeof IletisimRoute
   KilavuzRoute: typeof KilavuzRoute
   KullanimSartlariRoute: typeof KullanimSartlariRoute
@@ -247,6 +272,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SoloRoute: typeof SoloRoute
+  StoryRoute: typeof StoryRoute
   UygulamaRoute: typeof UygulamaRoute
   RoomCodeRoute: typeof RoomCodeRoute
 }
@@ -258,6 +284,13 @@ declare module '@tanstack/react-router' {
       path: '/uygulama'
       fullPath: '/uygulama'
       preLoaderRoute: typeof UygulamaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/story': {
+      id: '/story'
+      path: '/story'
+      fullPath: '/story'
+      preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/solo': {
@@ -337,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IletisimRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hesap-sil': {
+      id: '/hesap-sil'
+      path: '/hesap-sil'
+      fullPath: '/hesap-sil'
+      preLoaderRoute: typeof HesapSilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hakkimizda': {
       id: '/hakkimizda'
       path: '/hakkimizda'
@@ -380,6 +420,7 @@ const rootRouteChildren: RootRouteChildren = {
   DailyRoute: DailyRoute,
   GizlilikRoute: GizlilikRoute,
   HakkimizdaRoute: HakkimizdaRoute,
+  HesapSilRoute: HesapSilRoute,
   IletisimRoute: IletisimRoute,
   KilavuzRoute: KilavuzRoute,
   KullanimSartlariRoute: KullanimSartlariRoute,
@@ -391,6 +432,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SoloRoute: SoloRoute,
+  StoryRoute: StoryRoute,
   UygulamaRoute: UygulamaRoute,
   RoomCodeRoute: RoomCodeRoute,
 }

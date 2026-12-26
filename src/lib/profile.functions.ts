@@ -8,6 +8,11 @@ export type ProfileRow = {
   display_name: string;
   avatar_url: string | null;
   is_public: boolean;
+  xp: number;
+  level: number;
+  story_stage: number;
+  story_stars: Record<string, { stars: number; bestGuesses: number }>;
+  trophies: string[];
   created_at: string;
 };
 
@@ -35,22 +40,45 @@ async function server() {
   return { sb: supabaseAdmin, requireAuthUser, rateLimit };
 }
 
+function normalizeStoryStars(value: unknown): Record<string, { stars: number; bestGuesses: number }> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, { stars: number; bestGuesses: number }> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (!/^\d+$/.test(k) || !v || typeof v !== "object" || Array.isArray(v)) continue;
+    const rec = v as Record<string, unknown>;
+    out[k] = {
+      stars: Math.max(0, Math.min(3, Number(rec.stars ?? 0) || 0)),
+      bestGuesses: Math.max(0, Number(rec.bestGuesses ?? 0) || 0),
+    };
+  }
+  return out;
+}
+
 async function ensureProfile(
   sb: Awaited<ReturnType<typeof server>>["sb"],
   user: { id: string; displayName: string },
 ): Promise<ProfileRow> {
   const { data: existing } = await sb
     .from("profiles")
-    .select("id, display_name, avatar_url, is_public, created_at")
+    .select("id, display_name, avatar_url, is_public, xp, level, story_stage, story_stars, trophies, created_at")
     .eq("id", user.id)
     .maybeSingle();
 
-  if (existing) return existing;
+  if (existing) {
+    return {
+      ...existing,
+      xp: existing.xp ?? 0,
+      level: existing.level ?? 1,
+      story_stage: existing.story_stage ?? 1,
+      story_stars: normalizeStoryStars(existing.story_stars),
+      trophies: Array.isArray(existing.trophies) ? (existing.trophies as string[]) : [],
+    } as ProfileRow;
+  }
 
   const { data: created, error } = await sb
     .from("profiles")
     .insert({ id: user.id, display_name: user.displayName })
-    .select("id, display_name, avatar_url, is_public, created_at")
+    .select("id, display_name, avatar_url, is_public, xp, level, story_stage, story_stars, trophies, created_at")
     .maybeSingle();
 
   if (error || !created) {
@@ -59,10 +87,22 @@ async function ensureProfile(
       display_name: user.displayName,
       avatar_url: null,
       is_public: true,
+      xp: 0,
+      level: 1,
+      story_stage: 1,
+      story_stars: {},
+      trophies: [],
       created_at: new Date().toISOString(),
     };
   }
-  return created;
+  return {
+    ...created,
+    xp: created.xp ?? 0,
+    level: created.level ?? 1,
+    story_stage: created.story_stage ?? 1,
+    story_stars: normalizeStoryStars(created.story_stars),
+    trophies: Array.isArray(created.trophies) ? (created.trophies as string[]) : [],
+  } as ProfileRow;
 }
 
 export const getMyProfile = createServerFn({ method: "POST" }).handler(
