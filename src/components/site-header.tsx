@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { BRAND } from "@/config/brand";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile } from "@/lib/profile.functions";
+import { GOLD_CHANGE_EVENT } from "@/lib/gold-flight";
 import { isSoundEnabled, setSoundEnabled, SOUND_CHANGE_EVENT } from "@/lib/ui-sound";
 
 interface NavItem {
@@ -56,6 +57,12 @@ export function SiteHeader() {
     return () => window.removeEventListener(SOUND_CHANGE_EVENT, syncSound);
   }, []);
 
+  // Oyunda kazanılan altın, sayfa yenilenmeden bakiyeye yansır.
+  useEffect(() => {
+    const onGold = (e: Event) => setGold((e as CustomEvent<number>).detail);
+    window.addEventListener(GOLD_CHANGE_EVENT, onGold);
+    return () => window.removeEventListener(GOLD_CHANGE_EVENT, onGold);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -190,6 +197,7 @@ export function SiteHeader() {
           {authed && (
             <Link
               to="/magaza"
+              data-gold-wallet
               className="inline-flex items-center gap-1.5 rounded-full bg-[#25202E] border border-white/10 px-3 py-2 text-sm font-bold text-[#F5B027]"
             >
               <Coins className="h-4 w-4" />
@@ -230,6 +238,7 @@ export function SiteHeader() {
           {authed && (
             <Link
               to="/magaza"
+              data-gold-wallet
               className="inline-flex items-center gap-1 rounded-full bg-[#25202E] border border-white/10 px-2 min-[390px]:px-2.5 py-1.5 text-xs font-bold text-[#F5B027] shrink-0"
             >
               <Coins className="h-3.5 w-3.5" />

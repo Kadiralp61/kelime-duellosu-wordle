@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   evaluateGuess,
   isAllCorrect,
@@ -207,14 +207,13 @@ function SoloPage() {
   }
 
   return (
-    <main className="h-full min-h-0 overflow-y-auto px-4 py-4 pt-6 sm:pt-8 relative">
+    <main className="h-full min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 relative">
       <ConfettiBurst show={won} />
-      <header className="max-w-2xl mx-auto flex items-center justify-between mb-6">
+      <header className="max-w-2xl mx-auto flex items-center justify-between mb-1.5">
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← Çık
         </Link>
         <div className="text-center">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground">Mod</div>
           <div className="font-bold text-lg text-primary">
             {length} harf • {difficulty}
           </div>
@@ -231,10 +230,10 @@ function SoloPage() {
         </button>
       </header>
 
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-4">
+      <div className="game-fit max-w-2xl mx-auto" style={{ "--cols": wordLen } as CSSProperties}>
+        <div className="text-center mb-2">
           {status === "playing" && (
-            <h2 className="text-lg text-muted-foreground">
+            <h2 className="text-sm text-muted-foreground">
               {SOLO_MAX_GUESSES - rows.length} hakkın kaldı
             </h2>
           )}
@@ -246,17 +245,17 @@ function SoloPage() {
           )}
         </div>
 
-        <section className="card-soft p-5">
-          <div className="flex flex-col items-center gap-2">
+        <section className="card-soft mx-auto w-fit p-2.5 sm:p-3">
+          <div className="flex flex-col items-center gap-1.5">
             {Array.from({ length: SOLO_MAX_GUESSES }, (_, rIdx) => {
               const row = rows[rIdx];
               const chars = row ? letters(row.guess) : rIdx === rows.length ? letters(current) : [];
               return (
-                <div key={rIdx} className="flex gap-2">
+                <div key={rIdx} className="flex gap-1.5">
                   {Array.from({ length: wordLen }, (_, i) => {
                     const ch = chars[i] ?? "";
                     let cls = "tile";
-                    let inlineStyle: React.CSSProperties | undefined = undefined;
+                    let inlineStyle: CSSProperties | undefined = undefined;
 
                     if (row) {
                       const resType = row.result[i]; // "correct" | "present" | "absent"
@@ -265,21 +264,21 @@ function SoloPage() {
                       // CSS/Animasyon takılmasına karşı rengi doğrudan garantiye alıyoruz:
                       if (resType === "correct") {
                         inlineStyle = {
-                          backgroundColor: "#22c55e",
+                          backgroundColor: "#538d4e",
                           color: "#ffffff",
-                          borderColor: "#22c55e",
+                          borderColor: "#538d4e",
                         }; // Yeşil
                       } else if (resType === "present") {
                         inlineStyle = {
-                          backgroundColor: "#eab308",
+                          backgroundColor: "#b59f3b",
                           color: "#ffffff",
-                          borderColor: "#eab308",
+                          borderColor: "#b59f3b",
                         }; // Sarı
                       } else {
                         inlineStyle = {
-                          backgroundColor: "#3f3f46",
+                          backgroundColor: "#3a3a3c",
                           color: "#ffffff",
-                          borderColor: "#3f3f46",
+                          borderColor: "#3a3a3c",
                         }; // Koyu Kül / Absent
                       }
 
@@ -303,11 +302,11 @@ function SoloPage() {
         {err && <p className="mt-3 text-sm text-destructive text-center">{err}</p>}
 
         {status === "playing" ? (
-          <div className="mt-6">
+          <div className="mt-3">
             <GameKeyboard onKey={onKey} keyState={keyState} />
           </div>
         ) : (
-          <div className="mt-8 card-soft p-6 text-center animate-fade-in">
+          <div className="mt-4 card-soft p-5 text-center animate-fade-in">
             <div className="flex gap-3 justify-center flex-wrap">
               <button
                 onClick={() => startGame(length, difficulty, target)}

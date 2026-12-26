@@ -108,11 +108,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: var(--tile-size, 3.5rem);
+  height: var(--tile-size, 3.5rem);
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: 1.75rem;
+  font-size: calc(var(--tile-size, 3.5rem) * 0.5);
   text-transform: uppercase;
   border-radius: 6px;
   border: 2px solid var(--tile-empty-border);
@@ -122,11 +122,6 @@
   transition:
     transform 0.15s ease,
     border-color 0.15s ease;
-  @media (max-width: 640px) {
-    width: 2.75rem;
-    height: 2.75rem;
-    font-size: 1.35rem;
-  }
 }
 
 .tile-filled {
@@ -159,21 +154,54 @@
   color: white !important;
 }
 
+/*
+ * Oyun ekranı ölçüleri: üst başlık + tahta + 3 satır klavye, ekran yüksekliğine
+ * birlikte sığar. --cols kelime uzunluğudur; dar ekranda karo genişliğini sınırlar.
+ */
+@utility game-fit {
+  --cols: 5;
+  --tile-size: min(3.5rem, 6.1dvh, calc((100vw - 4rem) / var(--cols) - 0.375rem));
+  --key-height: clamp(2.1rem, 6.3dvh, 3.5rem);
+}
+
+/* Her satır 11 birimlik tek bir ızgarayı paylaşır: 10 tuş, 11 tuş, 1,5 + 8 + 1,5. */
+@utility keyboard {
+  --kb-gap: 0.25rem;
+  --kb-unit: calc((100% - 10 * var(--kb-gap)) / 11);
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  user-select: none;
+  @media (min-width: 641px) {
+    --kb-gap: 0.375rem;
+  }
+}
+@utility keyboard-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--kb-gap);
+}
+
 @utility key {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.25rem;
-  height: 3.5rem;
-  padding: 0 0.6rem;
-  border-radius: 6px;
+  flex: none;
+  width: var(--kb-unit);
+  height: var(--key-height, 3.25rem);
+  padding: 0;
+  border-radius: 8px;
   background: var(--key-bg);
   color: var(--key-fg);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1rem;
   border: none;
   cursor: pointer;
   user-select: none;
+  touch-action: manipulation;
   transition:
     transform 0.08s ease,
     background 0.2s ease,
@@ -182,25 +210,15 @@
     transform: scale(0.94);
   }
   @media (max-width: 640px) {
-    min-width: 0;
-    flex: 1 1 0;
-    height: 3rem;
-    padding: 0 0.15rem;
-    font-size: 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
   }
 }
 @utility key-wide {
-  flex: 1.5 1 0;
-  min-width: 2.75rem;
-  max-width: 4.25rem;
+  width: calc(var(--kb-unit) * 1.5 + var(--kb-gap) / 2);
   font-size: 0.8rem;
-  @media (min-width: 641px) {
-    flex: 0 0 auto;
-    width: 4.25rem;
-    max-width: 4.25rem;
-  }
   @media (max-width: 640px) {
-    font-size: 0.72rem;
+    font-size: 0.62rem;
   }
 }
 .key-correct {
@@ -381,4 +399,114 @@
 @keyframes story-shimmer {
   0% { transform: translateX(-120%); }
   100% { transform: translateX(220%); }
+}
+
+/* Mod kartı illüstrasyonları ve masal manzarası */
+.art-float {
+  animation: story-float 3.8s ease-in-out infinite;
+}
+.scene-float {
+  animation: scene-float 6.5s ease-in-out infinite;
+}
+.art-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-twinkle 2.8s ease-in-out infinite;
+}
+.art-flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: art-flicker 1.3s ease-in-out infinite alternate;
+}
+.art-spin {
+  animation: art-spin linear infinite;
+}
+.art-spin-reverse {
+  animation: art-spin linear infinite reverse;
+}
+@keyframes scene-float {
+  0%, 100% { transform: translateY(-5px) rotate(-1.5deg); }
+  50% { transform: translateY(7px) rotate(2deg); }
+}
+@keyframes art-twinkle {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.72); }
+}
+@keyframes art-flicker {
+  0% { transform: scale(0.9, 0.82); opacity: 0.75; }
+  100% { transform: scale(1.04, 1.12); opacity: 1; }
+}
+@keyframes art-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Kalın kenarlı, hafif parlayan 3B harf taşı */
+.letter-stone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24%;
+  font-weight: 800;
+  line-height: 1;
+}
+.letter-stone-gold {
+  color: #ffe9bd;
+  text-shadow: 0 0 12px rgba(245, 176, 39, 0.8);
+  background: linear-gradient(145deg, #6a5494 0%, #3b2f5c 45%, #251d3c 100%);
+  border: 2px solid #f5c767;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 240, 200, 0.45),
+    3px 6px 0 #5e4212,
+    0 14px 22px rgba(0, 0, 0, 0.45),
+    0 0 26px rgba(245, 176, 39, 0.5);
+}
+.letter-stone-lilac {
+  color: #f3edff;
+  text-shadow: 0 0 12px rgba(166, 141, 240, 0.9);
+  background: linear-gradient(145deg, #7a64b4 0%, #45367a 45%, #2a2148 100%);
+  border: 2px solid #c3aeff;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.4),
+    3px 6px 0 #3a2b6e,
+    0 14px 22px rgba(0, 0, 0, 0.45),
+    0 0 26px rgba(166, 141, 240, 0.5);
+}
+
+/* Taş yolun çevresinde süzülen altın parıltılar */
+.path-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3cf 0%, #f5b027 45%, transparent 72%);
+  animation: path-mote 5s ease-in-out infinite;
+}
+@keyframes path-mote {
+  0% { transform: translate(0, 12px) scale(0.5); opacity: 0; }
+  35% { opacity: 0.95; }
+  100% { transform: translate(var(--mx, 8px), -44px) scale(1); opacity: 0; }
+}
+
+/* Yolun etrafında dolanan ışık izi */
+.light-trail {
+  animation: light-trail 9s linear infinite;
+}
+@keyframes light-trail {
+  from { stroke-dashoffset: 320; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light-trail,
+  .art-float,
+  .art-twinkle,
+  .art-flicker,
+  .art-spin,
+  .art-spin-reverse,
+  .scene-float,
+  .story-float {
+    animation: none;
+  }
+  .path-mote {
+    animation: none;
+    opacity: 0.5;
+  }
 }

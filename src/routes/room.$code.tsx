@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Lock } from "lucide-react";
 import { AvatarFrame } from "@/components/avatar-frame";
@@ -215,13 +215,13 @@ function RoomPage() {
   }
 
   return (
-    <main className="h-full min-h-0 overflow-y-auto px-4 py-6 pt-6 sm:pt-8">
-      <header className="max-w-5xl mx-auto flex items-center justify-between mb-6">
+    <main className="flex h-full min-h-0 flex-col overflow-y-auto px-3 sm:px-4 py-2 sm:py-3">
+      <header className="w-full max-w-5xl mx-auto flex shrink-0 items-center justify-between mb-2">
         <button onClick={exitRoom} className="text-sm text-muted-foreground hover:text-foreground">
           ← Çık
         </button>
         <div className="text-center">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground">Oda Kodu</div>
+          <div className="text-[10px] uppercase leading-none tracking-widest text-muted-foreground">Oda Kodu</div>
           <button
             onClick={copyCode}
             className="font-bold text-lg tracking-[0.3em] text-primary"
@@ -501,8 +501,11 @@ function PlayView({
   const oppName = me === 1 ? (room.player2_name ?? "Rakip") : (room.player1_name ?? "Rakip");
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="text-center mb-4">
+    <div
+      className={`game-fit w-full max-w-5xl mx-auto ${finished ? "" : "flex min-h-0 flex-1 flex-col"}`}
+      style={{ "--tile-size": "min(3.5rem, 5.7dvh, calc((100vw - 4rem) / 5 - 0.375rem))" } as CSSProperties}
+    >
+      <div className="mb-2 flex shrink-0 flex-wrap items-baseline justify-center gap-x-3 text-center">
         <StatusBanner room={room} me={me} />
         {room.status === "playing" && (
           <TurnTimer
@@ -514,7 +517,8 @@ function PlayView({
         )}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* Dar ekranda iki tahta alt alta kayar, klavye her zaman görünür kalır */}
+      <div className={`grid gap-3 md:grid-cols-2 md:gap-6 ${finished ? "" : "min-h-0 overflow-y-auto"}`}>
         <Board
           title="Senin tahminlerin"
           rows={myGuesses}
@@ -533,8 +537,8 @@ function PlayView({
       </div>
 
       {!finished && (
-        <div className="mt-6">
-          {guessErr && <div className="mb-3 text-center text-sm text-destructive">{guessErr}</div>}
+        <div className="mt-3 shrink-0">
+          {guessErr && <div className="mb-1.5 text-center text-sm text-destructive">{guessErr}</div>}
           <GameKeyboard onKey={onKey} keyState={keyState} disabled={!isMyTurn || submitting} />
         </div>
       )}
@@ -577,7 +581,7 @@ function TurnTimer({
   if (!deadline) return null;
 
   return (
-    <div className="mt-1 text-sm text-muted-foreground">
+    <div className="text-sm text-muted-foreground">
       {active ? (
         <span className={seconds <= 15 ? "text-destructive font-semibold" : "font-medium"}>
           ⏱️ {seconds} sn içinde tahmin et
@@ -626,15 +630,15 @@ function Board({
 }) {
   const gridRows = Array.from({ length: maxRows }, (_, i) => i);
   return (
-    <section className={`card-soft p-5 ${highlight ? "ring-2 ring-primary/30" : ""}`}>
-      <h3 className="text-sm font-semibold text-center mb-4 text-muted-foreground">{title}</h3>
-      <div className="flex flex-col items-center gap-2">
+    <section className={`card-soft p-3 ${highlight ? "border-primary/50" : ""}`}>
+      <h3 className="text-sm font-semibold text-center mb-2 text-muted-foreground">{title}</h3>
+      <div className="flex flex-col items-center gap-1.5">
         {gridRows.map((rIdx) => {
           const g = rows[rIdx];
           const chars = g ? letters(g.guess) : rIdx === rows.length ? letters(current) : [];
           const result = g ? parseResult(g.result) : null;
           return (
-            <div key={rIdx} className="flex gap-2">
+            <div key={rIdx} className="flex gap-1.5">
               {Array.from({ length: WORD_LEN }, (_, i) => {
                 const ch = chars[i] ?? "";
                 let cls = "tile";

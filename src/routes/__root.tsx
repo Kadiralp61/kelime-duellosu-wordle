@@ -15,6 +15,7 @@ import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { BottomNav } from "../components/bottom-nav";
 import { AmbientBackground } from "../components/ambient-background";
+import { RoyalScene } from "../components/royal-scene";
 import { BRAND, pageTitle, siteUrl } from "../config/brand";
 import { useUiSound } from "../hooks/use-ui-sound";
 import { useStoryPlaying } from "@/lib/game-chrome";
@@ -181,7 +182,13 @@ function RootComponent() {
             : "relative isolate flex min-h-screen flex-col"
         }
       >
-        <AmbientBackground variant={game ? "game" : "default"} />
+        {pathname === "/daily" ? (
+          <RoyalScene variant="daily" />
+        ) : pathname === "/story" ? (
+          <RoyalScene variant="story" />
+        ) : (
+          <AmbientBackground variant={game ? "game" : "default"} />
+        )}
         <div className="relative z-10">
           <SiteHeader />
         </div>

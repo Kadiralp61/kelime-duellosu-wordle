@@ -123,6 +123,65 @@ function playSound(kind: SoundKind, force = false): void {
   );
 }
 
+/**
+ * Kullanıcı hareketi içinde ses bağlamını açar; böylece sunucu yanıtından sonra
+ * başlayan sesler de tarayıcı tarafından engellenmez.
+ */
+export function primeSound(): void {
+  if (!isSoundEnabled()) return;
+  const context = getContext();
+  if (context?.state === "suspended") void context.resume();
+}
+
+let tickNoise: AudioBuffer | null = null;
+
+/**
+ * Şans çarkının pimi ibreye değdiğinde çıkan kısa, ahşap "tık".
+ * `speed` 0 (durmak üzere) ile 1 (en hızlı) arasıdır: hızlı dönüşte tıklar
+ * üst üste bindiği için daha kısık ve kısa çalınır.
+ */
+export function playWheelTick(speed: number): void {
+  if (!isSoundEnabled()) return;
+  const context = getContext();
+  if (!context || context.state !== "running") return;
+
+  if (!tickNoise) {
+    const length = Math.floor(context.sampleRate * 0.03);
+    tickNoise = context.createBuffer(1, length, context.sampleRate);
+    const data = tickNoise.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
+  }
+
+  const start = context.currentTime + 0.002;
+  const variation = 0.95 + Math.random() * 0.1;
+  const level = 0.11 - 0.055 * Math.min(1, Math.max(0, speed));
+
+  // Pimin dokunuşu: dar bantlı, yumuşatılmış gürültü.
+  const noise = context.createBufferSource();
+  noise.buffer = tickNoise;
+  const filter = context.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 1150 * variation;
+  filter.Q.value = 1.4;
+  const noiseGain = context.createGain();
+  noiseGain.gain.value = level * 1.5;
+  noise.connect(filter).connect(noiseGain).connect(context.destination);
+  noise.start(start);
+
+  // Ahşap gövde: çok kısa, alçalan üçgen dalga.
+  const body = context.createOscillator();
+  const bodyGain = context.createGain();
+  body.type = "triangle";
+  body.frequency.setValueAtTime(430 * variation, start);
+  body.frequency.exponentialRampToValueAtTime(210 * variation, start + 0.035);
+  bodyGain.gain.setValueAtTime(0.0001, start);
+  bodyGain.gain.exponentialRampToValueAtTime(level, start + 0.002);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
+  body.connect(bodyGain).connect(context.destination);
+  body.start(start);
+  body.stop(start + 0.05);
+}
+
 /** Buton, bağlantı ve benzeri etkileşimli öğeler için kısa bir tıklama sesi. */
 export function playUiSound(kind: SoundKind = "tap"): void {
   playSound(kind);

@@ -1,3 +1,4 @@
+import { Delete } from "lucide-react";
 import type { LetterResult } from "@/lib/game";
 
 /** Türkçe Q klavye dizilimi (Tekli Mod standardı). */
@@ -6,7 +7,8 @@ const ROW2 = "ASDFGHJKLŞİ".split("");
 const ROW3 = "ZCVBNMÖÇ".split("");
 
 /**
- * Tüm kelime oyunlarında ortak kullanılan tam genişlikli klavye.
+ * Tüm kelime oyunlarında ortak kullanılan klavye. Genişliği oyun tahtasından
+ * bağımsızdır (en çok 640px); tuş yüksekliği `game-fit` ölçülerinden gelir.
  * Alt satır: solda Silme (BACK), sağda ENTER; her iki tuş sabit orantılı genişlikte.
  */
 export function GameKeyboard({
@@ -27,11 +29,11 @@ export function GameKeyboard({
 
   return (
     <div
-      className={`w-full max-w-2xl mx-auto flex flex-col items-stretch gap-1.5 select-none px-1 ${className}`}
+      className={`keyboard shrink-0 ${className}`}
       // Fareyle basılan tuş odağı almasın; yoksa fiziksel Enter o tuşu bir kez daha tetikler.
       onMouseDown={(e) => e.preventDefault()}
     >
-      <div className="flex gap-1 justify-center">
+      <div className="keyboard-row">
         {ROW1.map((k) => (
           <button
             key={k}
@@ -44,7 +46,7 @@ export function GameKeyboard({
           </button>
         ))}
       </div>
-      <div className="flex gap-1 justify-center">
+      <div className="keyboard-row">
         {ROW2.map((k) => (
           <button
             key={k}
@@ -57,7 +59,7 @@ export function GameKeyboard({
           </button>
         ))}
       </div>
-      <div className="flex gap-1 justify-center">
+      <div className="keyboard-row">
         <button
           type="button"
           className={`key key-wide ${disabled ? "opacity-60" : ""}`}
@@ -65,7 +67,7 @@ export function GameKeyboard({
           disabled={disabled}
           aria-label="Sil"
         >
-          ⌫
+          <Delete className="h-5 w-5" />
         </button>
         {ROW3.map((k) => (
           <button

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Crown, Coins, Shield, Sparkles, Star, Timer } from "lucide-react";
@@ -9,8 +9,32 @@ import {
   type WheelRewardKey,
   type DailyWheelState,
 } from "@/lib/wheel.functions";
+import { announceGold } from "@/lib/gold-flight";
+import { playWheelTick, primeSound } from "@/lib/ui-sound";
 
 const SLICE_ANGLE = 360 / WHEEL_REWARDS.length; // 45
+
+const SPIN_MS = 4100;
+const SPIN_EASING = [0.12, 0.8, 0.08, 1] as const;
+/** Çarkın başındaki çok hızlı dönüşte tıklar birbirine yapışmasın. */
+const MIN_TICK_GAP_MS = 38;
+
+/** CSS cubic-bezier() ile aynı eğri: geçen süre oranı -> dönüş oranı. */
+function spinProgress(x: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const [x1, y1, x2, y2] = SPIN_EASING;
+  const curve = (t: number, a: number, b: number) =>
+    3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (curve(mid, x1, x2) < x) lo = mid;
+    else hi = mid;
+  }
+  return curve((lo + hi) / 2, y1, y2);
+}
 
 const SLICE_COLORS: Record<string, [string, string]> = {
   purple: ["#2F263A", "#25202E"],
@@ -75,6 +99,43 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
   const [message, setMessage] = useState<{ type: "win" | "info" | "error"; text: string } | null>(null);
   const [countdown, setCountdown] = useState("");
   const rotRef = useRef(0);
+  const wheelRef = useRef<SVGGElement | null>(null);
+  const tickFrameRef = useRef(0);
+
+  /** Ekrandaki dönüşün saatini izler; her dilim çizgisi ibreden geçerken tık çalar. */
+  const followSpin = useCallback((from: number, to: number) => {
+    cancelAnimationFrame(tickFrameRef.current);
+    let passed = Math.floor(from / SLICE_ANGLE);
+    let lastTick = 0;
+    let started = false;
+    const deadline = performance.now() + SPIN_MS + 1500;
+
+    const step = () => {
+      const now = performance.now();
+      const animation = wheelRef.current?.getAnimations?.()[0];
+      if (animation) {
+        started = true;
+        const time = Number(animation.currentTime ?? 0);
+        const angle = from + (to - from) * spinProgress(time / SPIN_MS);
+        const index = Math.floor(angle / SLICE_ANGLE);
+        if (index > passed) {
+          const slicesPerFrame = index - passed;
+          passed = index;
+          if (now - lastTick >= MIN_TICK_GAP_MS) {
+            const gap = lastTick ? now - lastTick : MIN_TICK_GAP_MS;
+            lastTick = now;
+            playWheelTick(slicesPerFrame > 1 ? 1 : MIN_TICK_GAP_MS / gap);
+          }
+        }
+      } else if (started) {
+        return;
+      }
+      if (now < deadline) tickFrameRef.current = requestAnimationFrame(step);
+    };
+    tickFrameRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => () => cancelAnimationFrame(tickFrameRef.current), []);
 
   useEffect(() => {
     let mounted = true;
@@ -111,6 +172,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
   async function handleSpin() {
     if (!isSignedIn) return;
     if (spinning) return;
+    primeSound();
     setMessage(null);
     setSpinning(true);
     try {
@@ -123,6 +185,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
       const target = base + 360 * 5 + (360 - centerAngle);
       rotRef.current = target;
       setRotation(target);
+      followSpin(current, target);
 
       window.setTimeout(() => {
         setSpinning(false);
@@ -132,11 +195,12 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
           day: res.day,
           reward: res.reward,
         }));
+        if (!res.alreadySpun && res.reward.gold > 0) announceGold(res.balances.gold);
         setMessage({
           type: res.alreadySpun ? "info" : "win",
           text: res.alreadySpun
             ? `Bugün zaten çevirdin. Ödülün: ${res.reward.label}.`
-            : `Tebrikler! Kazandın: ${res.reward.label} 🎉`,
+            : `Tebrikler! Kazandın: ${res.reward.label}`,
         });
       }, 4200);
     } catch (e) {
@@ -218,10 +282,13 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
               </defs>
 
               <g
+                ref={wheelRef}
                 style={{
                   transformOrigin: `${cx}px ${cy}px`,
                   transform: `rotate(${rotation}deg)`,
-                  transition: spinning ? "transform 4.1s cubic-bezier(0.12, 0.8, 0.08, 1)" : "none",
+                  transition: spinning
+                    ? `transform ${SPIN_MS}ms cubic-bezier(${SPIN_EASING.join(", ")})`
+                    : "none",
                 }}
               >
                 {/* outer gold ring */}
@@ -237,6 +304,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
                   const label = rw.label.replace(" Seri Kalkanı", " Kalkan").replace(" Altın", "");
                   const suffix = rw.key.startsWith("gold_") ? "Altın" : rw.key === "shield_1" ? "Kalkan" : "XP";
                   const big = rw.label.replace(" Seri Kalkanı", " Kalkan");
+                  const SliceIcon = rw.key === "shield_1" ? Shield : rw.key.startsWith("xp_") ? Star : Coins;
                   return (
                     <g key={rw.key}>
                       <path d={arcPath(cx, cy, r, start, end)} fill={`url(#sl-${rw.key})`} stroke="#F5B027" strokeWidth="1" strokeOpacity="0.35" />
@@ -254,9 +322,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
                       </g>
                       <g transform={`translate(${iconPos.x} ${iconPos.y})`}>
                         <circle cx="0" cy="0" r="10" fill="rgba(0,0,0,0.18)" />
-                        <text textAnchor="middle" dominantBaseline="middle" fontSize="11">
-                          {rw.key === "shield_1" ? "🛡" : rw.key.startsWith("xp_") ? "✦" : "🪙"}
-                        </text>
+                        <SliceIcon x={-6.5} y={-6.5} size={13} color={rw.tone === "gold" ? "#2B1A08" : "#FFE29B"} />
                       </g>
                     </g>
                   );
@@ -275,9 +341,7 @@ export function DailySpinWheel({ isSignedIn }: { isSignedIn: boolean }) {
               <text x={cx} y={cy - 2} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="900" fill="#2B1A08" fontFamily="inherit">
                 ÇEVİR
               </text>
-              <text x={cx} y={cy + 14} textAnchor="middle" dominantBaseline="middle" fontSize="14">
-                👑
-              </text>
+              <Crown x={cx - 8} y={cy + 5} size={16} color="#2B1A08" />
             </svg>
             <button
               type="button"

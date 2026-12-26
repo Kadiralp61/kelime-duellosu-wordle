@@ -1,6 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import {
+  Check,
+  Coins,
+  Copy,
+  Flame,
+  Hourglass,
+  PartyPopper,
+  Share2,
+  Shield,
+  Sprout,
+} from "lucide-react";
 import type { DailyStats } from "@/lib/daily";
 import { BRAND, siteUrl } from "@/config/brand";
+import { canFlyGold, flyGoldToWallet } from "@/lib/gold-flight";
 
 interface Props {
   isOpen: boolean;
@@ -9,9 +21,13 @@ interface Props {
   isWin: boolean;
   targetWord: string | null;
   goldEarned?: number;
+  /** Altın bakiyeye ulaştığında (veya uçuş yapılmadan kapanınca) bir kez çağrılır. */
+  onGoldLanded?: () => void;
   shieldUsed?: boolean;
   signedIn?: boolean;
 }
+
+const FADE_MS = 220;
 
 export function DailyStatsModal({
   isOpen,
@@ -20,10 +36,14 @@ export function DailyStatsModal({
   isWin,
   targetWord,
   goldEarned = 0,
+  onGoldLanded,
   shieldUsed = false,
   signedIn = false,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [phase, setPhase] = useState<"open" | "flying" | "fading">("open");
+  const coinRef = useRef<HTMLSpanElement | null>(null);
+  const flownRef = useRef(false);
 
   if (!isOpen) return null;
 
@@ -57,72 +77,124 @@ export function DailyStatsModal({
     }
   }
 
+  async function handleClose() {
+    if (phase !== "open") return;
+    const amount = signedIn && !flownRef.current ? goldEarned : 0;
+    if (amount > 0) flownRef.current = true;
+    if (!canFlyGold(amount)) {
+      if (amount > 0) onGoldLanded?.();
+      onClose();
+      return;
+    }
+    setPhase("flying");
+    await flyGoldToWallet(coinRef.current, amount);
+    onGoldLanded?.();
+    setPhase("fading");
+    await new Promise((r) => setTimeout(r, FADE_MS));
+    setPhase("open");
+    onClose();
+  }
+
+  const statBox = "rounded-xl border border-white/10 bg-[#18141E]/80 px-1 py-2.5";
+  const statLabel = "mt-0.5 text-[10px] font-semibold uppercase text-[#9E98A8]";
+
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 animate-fade-in">
-      <div className="bg-[#25202E] border border-[#2DD4BF]/25 rounded-2xl p-6 max-w-sm w-full text-center text-white shadow-2xl relative">
-        <h2 className="text-2xl font-extrabold mb-1">
-          {isWin ? "🎉 TEBRİKLER!" : "😔 SAĞLIK OLSUN!"}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Günlük Mod sonucu"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-300 ${
+        phase === "open" ? "bg-[#0C0912]/75 backdrop-blur-[2px]" : "bg-[#0C0912]/25"
+      }`}
+    >
+      <div
+        className={`relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-[#F5B027]/35 bg-[linear-gradient(170deg,#302A3D_0%,#25202E_45%,#18141E_100%)] p-5 text-center text-white shadow-[0_24px_70px_rgba(0,0,0,0.65),0_0_40px_rgba(166,141,240,0.16)] transition duration-200 sm:p-6 ${
+          phase === "fading" ? "scale-95 opacity-0" : "scale-100 opacity-100"
+        }`}
+      >
+        <h2 className="mb-1 flex items-center justify-center gap-2 text-2xl font-extrabold">
+          {isWin ? (
+            <PartyPopper className="h-6 w-6 text-[#F5B027]" />
+          ) : (
+            <Sprout className="h-6 w-6 text-[#A68DF0]" />
+          )}
+          {isWin ? "TEBRİKLER!" : "SAĞLIK OLSUN!"}
         </h2>
-        <p className="text-sm text-slate-400 mb-4">
+        <p className="text-sm text-[#B8B1C6]">
           {isWin ? "Günün kelimesini bildin!" : `Günün kelimesi: ${targetWord ?? "?????"}`}
         </p>
 
-        <div className="grid grid-cols-4 gap-2 my-6">
-          <div className="bg-[#18141E]/70 border border-white/5 p-2 rounded-lg">
+        <div className="my-5 grid grid-cols-4 gap-2">
+          <div className={statBox}>
             <div className="text-xl font-bold">{stats.games}</div>
-            <div className="text-[10px] text-slate-400 uppercase">Oyun</div>
+            <div className={statLabel}>Oyun</div>
           </div>
-          <div className="bg-slate-800 p-2 rounded-lg">
+          <div className={statBox}>
             <div className="text-xl font-bold">%{winRate}</div>
-            <div className="text-[10px] text-slate-400 uppercase">Kazanma</div>
+            <div className={statLabel}>Kazanma</div>
           </div>
-          <div className="bg-[#18141E]/70 p-2 rounded-lg border border-[#2DD4BF]/40">
-            <div className="text-xl font-bold text-[#2DD4BF]">🔥 {stats.currentStreak}</div>
-            <div className="text-[10px] text-slate-400 uppercase">Seri</div>
+          <div className="rounded-xl border border-[#F5B027]/70 bg-[#F5B027]/10 px-1 py-2.5 shadow-[0_0_18px_rgba(245,176,39,0.28)]">
+            <div className="flex items-center justify-center gap-1 text-xl font-bold text-[#F5B027] [text-shadow:0_0_12px_rgba(245,176,39,0.55)]">
+              <Flame className="h-4.5 w-4.5" />
+              {stats.currentStreak}
+            </div>
+            <div className={statLabel}>Seri</div>
           </div>
-          <div className="bg-slate-800 p-2 rounded-lg">
+          <div className={statBox}>
             <div className="text-xl font-bold">{stats.maxStreak}</div>
-            <div className="text-[10px] text-slate-400 uppercase">En İyi</div>
+            <div className={statLabel}>En İyi</div>
           </div>
         </div>
 
         {signedIn && (goldEarned > 0 || shieldUsed) && (
-          <div className="mb-4 rounded-xl bg-[#18141E]/70 border border-white/5 px-3 py-2 text-xs text-[#D7F3EE]">
+          <div className="mb-3 space-y-1 rounded-xl border border-[#F5B027]/25 bg-[#18141E]/80 px-3 py-2.5 text-sm font-semibold">
             {goldEarned > 0 && (
-              <p className="font-semibold text-[#F5B027]">🪙 +{goldEarned} altın kazandın!</p>
+              <p className="flex items-center justify-center gap-1.5 text-[#F5B027]">
+                <span ref={coinRef} className={phase === "open" ? "" : "invisible"}>
+                  <Coins className="h-4.5 w-4.5" />
+                </span>
+                +{goldEarned} altın kazandın!
+              </p>
             )}
             {shieldUsed && (
-              <p className="text-sky-300">🛡️ Seri kalkanı kullanıldı: serin korundu.</p>
+              <p className="flex items-center justify-center gap-1.5 text-xs text-[#CBB7FF]">
+                <Shield className="h-4 w-4" />
+                Seri kalkanı kullanıldı: serin korundu.
+              </p>
             )}
           </div>
         )}
 
-        <p className="text-xs text-[#9BCFCC] bg-[#133C42]/60 border border-[#2DD4BF]/15 py-2 px-3 rounded-lg mb-6">
-          ⏳ Yeni kelime yarın 00:00'da açılacak!
+        <p className="mb-5 flex items-center justify-center gap-1.5 rounded-xl border border-[#A68DF0]/35 bg-[#A68DF0]/12 px-3 py-2.5 text-xs font-semibold text-[#DDD0FF]">
+          <Hourglass className="h-3.5 w-3.5 shrink-0 text-[#F5B027]" />
+          Yeni kelime yarın 00:00'da açılacak!
         </p>
 
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
             <button
               onClick={handleShare}
-              className="flex-1 bg-[#14B8A6] hover:bg-[#2DD4BF] text-[#081C1E] font-extrabold py-3 px-3 rounded-xl transition text-sm flex items-center justify-center gap-1"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#FFD36A_0%,#F5B027_60%,#E09A15_100%)] px-3 py-3 text-sm font-extrabold text-[#18141E] shadow-[0_8px_24px_rgba(245,176,39,0.32)] transition hover:brightness-110"
             >
-              Paylaş 🚀
+              <Share2 className="h-4 w-4" />
+              Paylaş
             </button>
             <button
               onClick={handleCopy}
-              className={`font-bold py-3 px-4 rounded-xl transition-all duration-200 text-sm border ${
+              className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition ${
                 copied
-                  ? "bg-emerald-900/60 border-emerald-500 text-emerald-300 scale-95"
-                  : "bg-[#18141E]/70 hover:bg-white/10 border-white/10 text-[#D7F3EE]"
+                  ? "border-[#F5B027]/60 bg-[#F5B027]/15 text-[#FFE29B]"
+                  : "border-[#A68DF0]/35 bg-[#25202E] text-[#E8E2F2] hover:bg-[#332B3F]"
               }`}
             >
-              {copied ? "Kopyalandı! 📋" : "Kopyala 📋"}
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Kopyalandı!" : "Kopyala"}
             </button>
           </div>
           <button
-            onClick={onClose}
-            className="w-full bg-white/5 hover:bg-white/10 font-bold py-2.5 px-4 rounded-xl transition text-[#9BCFCC] text-sm"
+            onClick={() => void handleClose()}
+            disabled={phase !== "open"}
+            className="w-full rounded-xl border border-white/12 bg-[#25202E] px-4 py-2.5 text-sm font-bold text-[#D7D2E2] transition hover:bg-[#332B3F] hover:text-white"
           >
             Kapat
           </button>

@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -23,6 +23,7 @@ import { describeError, errorCode } from "@/lib/messages";
 import { Clock3, Coins, Flag, Flame, Play, RotateCcw, Trophy } from "lucide-react";
 import { ConfettiBurst } from "@/components/confetti-burst";
 import { GameKeyboard } from "@/components/game-keyboard";
+import { announceGold, flyGoldToWallet } from "@/lib/gold-flight";
 
 const MAX_GUESSES = 6;
 const MAX_REWARDED_STAGES = 15;
@@ -91,7 +92,11 @@ function MarathonPage() {
     goldEarned: number;
     rewarded: boolean;
     rewardedRunsToday: number;
+    totalGold: number;
   } | null>(null);
+  const navigate = useNavigate();
+  const goldRef = useRef<HTMLSpanElement | null>(null);
+  const leavingRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const config = useMemo(() => stageConfig(stage), [stage]);
@@ -126,6 +131,7 @@ function MarathonPage() {
           goldEarned: res.goldEarned,
           rewarded: res.rewarded,
           rewardedRunsToday: res.rewardedRunsToday,
+          totalGold: res.totalGold,
         });
       } catch (e) {
         setSubmitError(describeError(e, "Ödül kaydedilemedi."));
@@ -219,7 +225,20 @@ function MarathonPage() {
     if (actualRunId !== runId && !nextRunId) setRunId(actualRunId);
   }
 
+  /** Sonuç ekranından çıkarken kazanılan altını bakiyeye uçurur. */
+  async function leaveRun() {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    if (submitResult?.rewarded) {
+      await flyGoldToWallet(goldRef.current, submitResult.goldEarned);
+      announceGold(submitResult.totalGold);
+      await new Promise((r) => setTimeout(r, 260));
+    }
+    await navigate({ to: "/" });
+  }
+
   function startRun() {
+    if (submitResult?.rewarded) announceGold(submitResult.totalGold);
     void startStage(1, [], newRunId());
   }
 
@@ -396,7 +415,12 @@ function MarathonPage() {
               <div className="text-[11px] uppercase tracking-wider text-[#9E98A8] mt-1">Geçilen aşama</div>
             </div>
             <div className="rounded-2xl bg-[#F5B027]/10 border border-[#F5B027]/20 p-4">
-              <div className="text-3xl font-extrabold text-[#F5B027]">+{potentialGold}</div>
+              <div className="flex items-center justify-center gap-1.5 text-3xl font-extrabold text-[#F5B027]">
+                <span ref={goldRef}>
+                  <Coins className="h-6 w-6" />
+                </span>
+                +{submitResult?.goldEarned ?? potentialGold}
+              </div>
               <div className="text-[11px] uppercase tracking-wider text-[#9E98A8] mt-1">Kazanılan altın</div>
             </div>
           </div>
@@ -448,7 +472,9 @@ function MarathonPage() {
             </button>
             <div className="flex items-center justify-center gap-4 text-sm">
               <Link to="/liderlik" className="text-[#CBB7FF] hover:text-white">Liderlik</Link>
-              <Link to="/" className="text-[#9E98A8] hover:text-white">Ana sayfa</Link>
+              <button type="button" onClick={() => void leaveRun()} className="text-[#9E98A8] hover:text-white">
+                Ana sayfa
+              </button>
             </div>
           </div>
         </div>
@@ -462,7 +488,7 @@ function MarathonPage() {
   return (
     <main className="h-full min-h-0 overflow-y-auto px-3 sm:px-4 py-2 sm:py-3 relative">
       <ConfettiBurst show={status === "won_stage"} />
-      <div className="mx-auto max-w-2xl">
+      <div className="game-fit mx-auto max-w-2xl" style={{ "--cols": wordLen } as CSSProperties}>
         {/* Top bar */}
         <div className="mb-2 flex items-center justify-between gap-3">
           <Link to="/" className="text-sm text-[#9E98A8] hover:text-white">← Çık</Link>
@@ -482,7 +508,7 @@ function MarathonPage() {
           </div>
         </div>
 
-        <div className="card-soft p-3 sm:p-4">
+        <div className="card-soft p-2.5 sm:p-3">
           <div className="mb-2 flex items-center justify-between gap-3 text-[11px]">
             <p className="font-bold uppercase tracking-[0.16em] text-[#CBB7FF]">
               {config.length} harf • {config.difficulty}
@@ -503,7 +529,7 @@ function MarathonPage() {
                 <div
                   key={rowIdx}
                   className="grid w-full justify-center gap-1.5"
-                  style={{ gridTemplateColumns: `repeat(${wordLen}, minmax(0, min(3rem, 6.5dvh)))` }}
+                  style={{ gridTemplateColumns: `repeat(${wordLen}, var(--tile-size))` }}
                 >
                   {Array.from({ length: wordLen }).map((__, colIdx) => {
                     const ch = guessLetters[colIdx] || "";
@@ -559,7 +585,7 @@ function MarathonPage() {
           )}
         </div>
 
-        <p className="mt-2 text-center text-[11px] text-[#7f7a8a]">
+        <p className="mt-2 text-center text-[11px] text-[#9E98A8] [@media(max-height:660px)]:hidden">
           {passed >= MAX_REWARDED_STAGES
             ? "15 aşamayı geçtin! Oynamaya devam edebilirsin, ödül limiti doldu."
             : `Bu koşuda potansiyel ödül: ${potentialGold} altın (max 15 aşama).`}
