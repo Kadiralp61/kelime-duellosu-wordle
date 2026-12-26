@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-﻿import {
+import {
   ArrowLeft,
   ArrowUp,
   Coins,
@@ -37,6 +37,8 @@ import {
 } from "@/lib/story";
 import { describeError } from "@/lib/messages";
 import { ConfettiBurst } from "@/components/confetti-burst";
+import { GameKeyboard } from "@/components/game-keyboard";
+import { setStoryPlaying } from "@/lib/game-chrome";
 
 export const Route = createFileRoute("/story")({
   head: () => ({
@@ -60,11 +62,8 @@ type ResultState = {
   target: string;
 };
 
-const KEYBOARD_ROWS = [
-  ["E", "R", "T", "Y", "U", "I", "O", "P", "Ğ", "Ü"],
-  ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ş", "İ"],
-  ["ENTER", "Z", "C", "V", "B", "N", "M", "Ö", "Ç", "SİL"],
-];
+const REVEAL_STEP_MS = 120;
+const REVEAL_FLIP_MS = 550;
 
 function StoryPage() {
   const fetchProgress = useServerFn(getStoryProgress);
@@ -85,6 +84,7 @@ function StoryPage() {
   const [target, setTarget] = useState<string>("");
   const [guesses, setGuesses] = useState<Array<{ guess: string; result: LetterResult[] }>>([]);
   const [draft, setDraft] = useState("");
+  const [flipRow, setFlipRow] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<ResultState | null>(null);
@@ -113,6 +113,12 @@ function StoryPage() {
   const storyStage = profile?.story_stage ?? 1;
   const activeRealm = getRealmForStage(Math.min(storyStage, 50));
   const realmStars = countRealmStars(storyStars, activeRealm.index);
+
+  // Oyun ekranında oyun kipi düzenine geç (alt menü ve footer gizlenir); çıkınca geri al
+  useLayoutEffect(() => {
+    setStoryPlaying(view === "play");
+    return () => setStoryPlaying(false);
+  }, [view]);
 
   // Oyun ekranına geçince klavye/tahtanın tam görünmesi için en üste kaydır
   useEffect(() => {
@@ -150,6 +156,7 @@ function StoryPage() {
       setTarget("?".repeat(started.length));
       setGuesses(started.guesses.map((g) => ({ guess: g.guess, result: parseResult(g.result) })));
       setDraft("");
+      setFlipRow(null);
       setPlayError(null);
       setLastResult(null);
       setView("play");
@@ -173,9 +180,14 @@ function StoryPage() {
     try {
       const res = await sendGuess({ data: { sessionId, guess: word } });
       setGuesses((prev) => [...prev, { guess: word, result: parseResult(res.result) }]);
+      setFlipRow(guesses.length);
       setDraft("");
       const reward = res.reward;
       if (reward) {
+        // Sonuç ekranı, son satırın harf animasyonu bitmeden açılmasın
+        await new Promise((r) =>
+          setTimeout(r, (target.length - 1) * REVEAL_STEP_MS + REVEAL_FLIP_MS + 250),
+        );
         setProfile((p) =>
           p
             ? {
@@ -204,7 +216,7 @@ function StoryPage() {
     } finally {
       setBusy(false);
     }
-  }, [view, target, busy, draft, sessionId, playStage, sendGuess]);
+  }, [view, target, busy, draft, guesses.length, sessionId, playStage, sendGuess]);
 
   const handleChar = useCallback(
     (ch: string) => {
@@ -218,27 +230,36 @@ function StoryPage() {
     setDraft((v) => letters(v).slice(0, -1).join(""));
   }, [view, busy]);
 
+  const onKey = useCallback(
+    (k: string) => {
+      if (k === "ENTER") void submitGuess();
+      else if (k === "BACK") handleDelete();
+      else handleChar(k);
+    },
+    [submitGuess, handleDelete, handleChar],
+  );
+
   useEffect(() => {
     if (view !== "play") return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Enter") {
         e.preventDefault();
-        void submitGuess();
+        onKey("ENTER");
       } else if (e.key === "Backspace") {
         e.preventDefault();
-        handleDelete();
+        onKey("BACK");
       } else {
         const ch = trUpper(e.key);
         if (ch.length === 1 && TR_LETTERS.includes(ch)) {
           e.preventDefault();
-          handleChar(ch);
+          onKey(ch);
         }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view, submitGuess, handleDelete, handleChar]);
+  }, [view, onKey]);
 
   useEffect(() => {
     function onScroll() {
@@ -273,10 +294,16 @@ function StoryPage() {
   }
 
   return (
-    <main className="relative min-h-screen pb-28 overflow-x-hidden bg-transparent">
+    <main
+      className={
+        view === "play"
+          ? "relative h-full min-h-0 overflow-y-auto overflow-x-hidden bg-transparent"
+          : "relative min-h-screen pb-28 overflow-x-hidden bg-transparent"
+      }
+    >
       {/* Fixed top bar */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#18141E]/85 border-b border-[#F5B027]/20">
-        <div className="mx-auto max-w-xl px-4 py-3 flex items-center gap-3">
+        <div className={`mx-auto max-w-xl px-4 flex items-center gap-3 ${view === "play" ? "py-1.5" : "py-3"}`}>
           {view !== "map" ? (
             <button
               onClick={() => setView("map")}
@@ -297,20 +324,28 @@ function StoryPage() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-extrabold text-white">
               <Crown className="h-4 w-4 text-[#F5B027] shrink-0" />
-              <span className="truncate">Kraliyet Yolculuğu</span>
+              <span className="truncate">{view === "play" ? `Bölüm ${playStage}` : "Kraliyet Yolculuğu"}</span>
             </div>
-            <p className="text-[11px] text-[#F7CC72]/80 truncate">{activeRealm.name}</p>
+            <p className="text-[11px] text-[#F7CC72]/80 truncate">
+              {view === "play" ? getStageConfig(playStage).realmName : activeRealm.name}
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B027]/12 border border-[#F5B027]/30 px-2.5 py-1.5 text-[#F5B027]">
-              <Star className="h-3.5 w-3.5 fill-[#F5B027]" />
-              {realmStars}/30
+          {view === "play" ? (
+            <span className="shrink-0 rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-bold text-[#D7D2E2]">
+              {target.length} harf • {guesses.length}/6
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/5 border border-white/10 px-2.5 py-1.5 text-[#F7E7D3]">
-              <Coins className="h-3.5 w-3.5 text-[#F5B027]" />
-              {profile?.gold ?? 0}
-            </span>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B027]/12 border border-[#F5B027]/30 px-2.5 py-1.5 text-[#F5B027]">
+                <Star className="h-3.5 w-3.5 fill-[#F5B027]" />
+                {realmStars}/30
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/5 border border-white/10 px-2.5 py-1.5 text-[#F7E7D3]">
+                <Coins className="h-3.5 w-3.5 text-[#F5B027]" />
+                {profile?.gold ?? 0}
+              </span>
+            </div>
+          )}
         </div>
       </header>
 
@@ -384,20 +419,12 @@ function StoryPage() {
       )}
 
       {view === "play" && (
-        <div className="mx-auto max-w-md px-4 py-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7CC72]">Bölüm {playStage}</p>
-              <h2 className="text-lg font-extrabold text-white">{getStageConfig(playStage).realmName}</h2>
-            </div>
-            <span className="rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-bold text-[#D7D2E2]">
-              {target.length} harf • {guesses.length}/6
-            </span>
-          </div>
-
+        <div className="mx-auto max-w-2xl px-3 sm:px-4 py-2 sm:py-3">
           <div
-            className="grid gap-1.5 mx-auto"
-            style={{ gridTemplateColumns: `repeat(${target.length || 5}, minmax(0, 1fr))` }}
+            className="grid justify-center gap-1.5"
+            style={{
+              gridTemplateColumns: `repeat(${target.length || 5}, minmax(0, min(3rem, 6.5dvh)))`,
+            }}
           >
             {Array.from({ length: 6 }).map((_, row) => {
               const g = guesses[row];
@@ -412,8 +439,16 @@ function StoryPage() {
                     return (
                       <div
                         key={col}
-                        className="flex aspect-square items-center justify-center rounded-lg border border-white/10 text-xl font-extrabold text-white"
-                        style={{ backgroundColor: bg }}
+                        className={`flex aspect-square items-center justify-center rounded-lg border border-white/10 text-xl font-extrabold text-white ${
+                          flipRow === row ? "tile-reveal" : ""
+                        }`}
+                        style={
+                          {
+                            backgroundColor: bg,
+                            "--tile-bg": bg,
+                            animationDelay: `${col * REVEAL_STEP_MS}ms`,
+                          } as CSSProperties
+                        }
                       >
                         {ch}
                       </div>
@@ -424,41 +459,10 @@ function StoryPage() {
             })}
           </div>
 
-          {playError && <p className="mt-3 text-center text-xs text-red-300">{playError}</p>}
+          {playError && <p className="mt-2 text-center text-xs text-red-300">{playError}</p>}
 
-          <div className="mt-5 space-y-1.5">
-            {KEYBOARD_ROWS.map((row, rowIndex) => (
-              <div key={rowIndex} className="flex justify-center gap-1">
-                {row.map((key) => {
-                  const isSpecial = key === "ENTER" || key === "SİL";
-                  const result = keyState[key];
-                  const cls = isSpecial
-                    ? "px-2.5 sm:px-3 bg-[#A68DF0]/25 hover:bg-[#A68DF0]/35 text-[#E7DEFF] border border-[#A68DF0]/30 font-extrabold"
-                    : result === "correct"
-                      ? "flex-1 bg-[#538d4e] border-[#538d4e] text-white"
-                      : result === "present"
-                        ? "flex-1 bg-[#b59f3b] border-[#b59f3b] text-white"
-                        : result === "absent"
-                          ? "flex-1 bg-[#2f2a39] border-[#2f2a39] text-[#8a8596]"
-                          : "flex-1 bg-[#4a4458] border-[#5a5468] text-white hover:bg-[#5a5468]";
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        if (key === "ENTER") void submitGuess();
-                        else if (key === "SİL") handleDelete();
-                        else handleChar(key);
-                      }}
-                      disabled={busy}
-                      className={`h-12 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-center active:scale-95 disabled:opacity-50 ${cls}`}
-                    >
-                      {key}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+          <div className="mt-3">
+            <GameKeyboard onKey={onKey} keyState={keyState} disabled={busy} />
           </div>
         </div>
       )}

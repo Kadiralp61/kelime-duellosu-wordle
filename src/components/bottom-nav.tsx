@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Gamepad2, User, ShoppingBag, BookOpen } from "lucide-react";
+import { useStoryPlaying } from "@/lib/game-chrome";
 
 const items = [
   { to: "/", label: "Oyna", icon: Gamepad2, exact: true },
@@ -19,7 +20,8 @@ function isGameRoute(pathname: string) {
 
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (isGameRoute(pathname)) return null;
+  const storyPlaying = useStoryPlaying();
+  if (isGameRoute(pathname) || storyPlaying) return null;
 
   return (
     <div className="md:hidden fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">

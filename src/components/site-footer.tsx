@@ -9,23 +9,11 @@ export function SiteFooter() {
           © {new Date().getFullYear()} {BRAND.name}. Tüm hakları saklıdır.
         </p>
         <nav className="flex flex-wrap items-center justify-center gap-4 text-xs">
-          <Link to="/kilavuz" className="text-[#9E98A8] hover:text-white transition">
-            Kılavuz
-          </Link>
-          <Link to="/liderlik" className="text-[#9E98A8] hover:text-white transition">
-            Liderlik
-          </Link>
-          <Link to="/uygulama" className="text-[#9E98A8] hover:text-white transition">
-            Android Uygulama
-          </Link>
           <Link to="/iletisim" className="text-[#9E98A8] hover:text-white transition">
             İletişim
           </Link>
           <Link to="/gizlilik" className="text-[#9E98A8] hover:text-white transition">
             Gizlilik
-          </Link>
-          <Link to="/hesap-sil" className="text-[#9E98A8] hover:text-white transition">
-            Hesabımı Sil
           </Link>
           <Link
             to="/kullanim-sartlari"

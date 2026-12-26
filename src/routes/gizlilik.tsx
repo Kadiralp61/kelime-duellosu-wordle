@@ -21,14 +21,16 @@ export const Route = createFileRoute("/gizlilik")({
 });
 
 function Section({
+  id,
   title,
   children,
 }: {
+  id?: string;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-white/8 bg-[#25202E]/80 p-5 sm:p-6">
+    <section id={id} className="scroll-mt-20 rounded-2xl border border-white/8 bg-[#25202E]/80 p-5 sm:p-6">
       <h2 className="text-lg font-extrabold text-[#F5B027]">{title}</h2>
       <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#CFC9D8]">{children}</div>
     </section>
@@ -48,9 +50,16 @@ function GizlilikPage() {
           </h1>
           <p className="mt-2 text-xs font-semibold text-[#9E98A8]">Son güncelleme: 26 Aralık 2026</p>
           <p className="mt-4 text-sm leading-relaxed text-[#CFC9D8]">
-            {BRAND.name} olarak gizliliğine önem veriyoruz. Bu politika, {siteUrl("/")} web sitesi ve
+            {BRAND.name} olarak gizliliğine önem veriyoruz. Bu politika, {siteUrl("/")} web sitesi ve{" "}
             {BRAND.name} mobil uygulamasını kullandığında hangi bilgilerin işlendiğini, bu bilgilerin
             hangi amaçlarla kullanıldığını ve verilerin üzerindeki haklarını açıklar.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-[#CFC9D8]">
+            Kayıt olarak Gizlilik Politikası ve{" "}
+            <a href="#kvkk" className="font-bold text-[#F5B027] underline underline-offset-4 hover:brightness-110">
+              KVKK Aydınlatma Metni
+            </a>
+            &apos;ni kabul etmiş olursunuz.
           </p>
         </div>
 
@@ -147,6 +156,18 @@ function GizlilikPage() {
             Veriler, hizmeti sunmak ve yasal yükümlülükleri yerine getirmek için gerekli olduğu sürece
             saklanır. Verileri korumak için makul teknik ve idari önlemler uygulanır; ancak internet
             üzerinden aktarımın mutlak güvenliği garanti edilemez.
+          </p>
+        </Section>
+
+        <Section id="kvkk" title="KVKK Aydınlatma Metni">
+          <p>
+            Kişisel verilerin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında,
+            yukarıda belirtilen amaçlarla ve belirtilen hizmet sağlayıcılar aracılığıyla işlenir.
+          </p>
+          <p>
+            KVKK&apos;nın 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi talep
+            etme, düzeltilmesini veya silinmesini isteme ve işlenmesine itiraz etme haklarına sahipsin.
+            Taleplerini {BRAND.email} adresine iletebilirsin.
           </p>
         </Section>
 
