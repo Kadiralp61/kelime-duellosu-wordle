@@ -56,16 +56,22 @@ npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 
 ## Veritabanı
 
-Şema `supabase/migrations/` altındadır. Temiz kurulum için
-`supabase/migrations/20261209120000_secure_rebuild.sql` dosyasını Supabase SQL
-Editor'de çalıştırın. Oyun tabloları `service_role` dışına kapalıdır; tüm oyun
-mantığı `security definer` RPC'ler üzerinden yürür.
+Şema `supabase/migrations/` altındadır. Oyun tabloları `service_role` dışına
+kapalıdır; tüm oyun mantığı `security definer` RPC'ler üzerinden yürür.
 
-Daha önce bu şemayı kurduysanız (canlı proje) bir kez de
-`supabase/migrations/20261213120000_fix_word_checks_and_begin_guess.sql`
-dosyasını çalıştırın. Bu dosya Türkçe harf kısıtlarını düzeltir ve `begin_guess`
-RPC'sindeki parametre/sütun çakışmasını giderir. Yeni temiz kurulumlarda bu
-düzeltmeler ana şema dosyasının içindedir.
+**Temiz kurulum:** `20261209120000_secure_rebuild.sql` ve ondan sonraki bütün
+dosyaları ad sırasıyla Supabase SQL Editor'de birer kez çalıştırın. Daha eski
+(`202607...`) dosyalar gerekmez.
+
+**Canlı proje:** `20261209120000_secure_rebuild.sql` dosyasını **tekrar
+çalıştırmayın**, tabloları silip yeniden kurar. Yalnızca henüz çalıştırmadığınız
+dosyaları ad sırasıyla çalıştırın. Son eklenenler:
+
+- `20261227100000_lock_profile_progress.sql`: oyuncunun kendi XP, seviye ve hikâye
+  ilerlemesini değiştirmesini engeller; maraton kaydındaki hatayı giderir.
+- `20261227110000_daily_wheel.sql`: Günlük Şans Çarkı tablosu ve RPC'si.
+- `20261227120000_play_sessions.sql`: hikâye ve maratonu sunucuda doğrular. Yeni
+  sürüm yayınlanmadan **önce** çalıştırılmalıdır.
 
 Haftalık liderlik, ödüller, altın cüzdanı ve mağaza için bir kez de
 `supabase/migrations/20261213130000_weekly_rewards_wallet.sql` dosyasını
@@ -108,12 +114,8 @@ kesinti olur. Aşağıdaki sıra ile ilerleyin:
 2. **Secret'ı tanımla:**
    `npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY`
 3. **Şemayı kur:** `supabase/migrations/20261209120000_secure_rebuild.sql`
-   dosyasını Supabase SQL Editor'de bir kez çalıştırın. Şema daha önce
-   kurulduysa bunun yerine
-   `supabase/migrations/20261213120000_fix_word_checks_and_begin_guess.sql`
-   ve
-   `supabase/migrations/20261213130000_weekly_rewards_wallet.sql`
-   dosyalarını sırasıyla çalıştırın.
+   ve sonraki dosyaları ad sırasıyla Supabase SQL Editor'de birer kez çalıştırın.
+   Şema daha önce kurulduysa yukarıdaki **Canlı proje** adımını izleyin.
 4. **Yayınla:** `npm run build` ardından
    `npx wrangler deploy --config .output/server/wrangler.json`.
 5. **Duman testi:** Oda kur/katıl, kelime seç, 6 tahmin, süre aşımı, rövanş,
